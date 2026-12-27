@@ -255,6 +255,18 @@ void main() {
     expect(await scan(['10.0.0.'], probe: (h) async => h == '10.0.0.200' || h == '10.0.0.3'), ['10.0.0.3', '10.0.0.200']);
   });
 
+  test('the groups cover every address from .1 to .254 across prefixes', () async {
+    final wanted = {'192.168.0.1', '192.168.0.244', '192.168.0.254', '10.0.0.1'};
+    final seen = <String>[];
+    final found = await scan(['192.168.0.', '10.0.0.'], probe: (h) async {
+      seen.add(h);
+      return wanted.contains(h);
+    });
+    expect(found, containsAll(wanted));
+    expect(seen.length, 254 * 2); // .1..254 of each prefix, none skipped or repeated
+    expect(seen.toSet().length, seen.length);
+  });
+
   test('names, sizes and search', () {
     expect(guessName('com.gathin.tvhome'), 'TV Home');
     expect(guessName('com.netflix.app'), 'Netflix');

@@ -30,12 +30,16 @@ Future<bool> portOpen(String host) async {
   }
 }
 
-/// Knocks on port 5555 of every address. iOS allows an app 256 open sockets, hence the groups.
+/// Knocks on port 5555 of every address, a group at a time. A big burst of
+/// connections at once makes iOS drop some, so a TV that is really there can be
+/// missed; a smaller group is slower but finds it. (iOS also caps open sockets.)
+const _group = 48;
+
 Future<List<String>> scan(List<String> prefixes, {Future<bool> Function(String host) probe = portOpen}) async {
   final hosts = [for (final prefix in prefixes) for (var n = 1; n < 255; n++) '$prefix$n'];
   final found = <String>[];
-  for (var at = 0; at < hosts.length; at += 127) {
-    final group = hosts.skip(at).take(127).toList();
+  for (var at = 0; at < hosts.length; at += _group) {
+    final group = hosts.skip(at).take(_group).toList();
     final open = await Future.wait(group.map(probe));
     found.addAll([for (final (i, host) in group.indexed) if (open[i]) host]);
   }
