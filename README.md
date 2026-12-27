@@ -23,7 +23,7 @@ Nối thẳng tới TV trong mạng nhà. Không quảng cáo, không tài kho�
 | **Điều khiển** | Phím hướng, âm lượng, nguồn, kênh, phím số, phát nhạc và phim; gõ chữ và mở liên kết trên TV |
 | **Màn hình** | Xem hình TV trên thiết bị, chạm lên hình để điều khiển, chụp ảnh, quay video 10 đến 60 giây |
 | **Ứng dụng** | Cài APK từ tệp hoặc liên kết, mở, buộc dừng, sao lưu, tắt, xóa dữ liệu, gỡ |
-| **Thêm** | Bộ nhớ và RAM, chép tệp hai chiều, hẹn giờ ngủ, DNS chặn quảng cáo, 35 giao diện TV Home, khởi động lại TV |
+| **Thêm** | Tối ưu TV (tắt quảng cáo và gói thừa theo mẫu TV, hoàn tác được), bộ nhớ và RAM, chép tệp hai chiều, hẹn giờ ngủ, DNS chặn quảng cáo, 35 giao diện TV Home, khởi động lại TV |
 
 Ứng dụng hệ thống và màn hình chính của TV được bảo vệ: từ đây không tắt hay gỡ nhầm được.
 

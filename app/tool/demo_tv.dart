@@ -30,6 +30,12 @@ class DemoTv implements TvLink {
     'com.spotify.tv.android': 'Spotify',
   };
 
+  final _switched = <String>{};
+  static const _extra = [
+    'com.android.adservices.api', 'com.android.tv.feedbackconsent', 'com.google.android.tv.bugreportsender', //
+    'com.google.android.leanbacklauncher.partnercustomizer', 'com.google.android.tvtutorials', 'fusion.android.tv.demo',
+  ];
+
   static String _b(String text) => base64.encode(utf8.encode(text));
 
   @override
@@ -45,6 +51,16 @@ class DemoTv implements TvLink {
     }
     if (line == 'getprop ro.serialno') return 'DEMO\n';
     if (line.contains('resolve-activity')) return 'com.gathin.tvhome/.MainActivity\n';
+    if (line.startsWith('for p in ro.')) return 'ro.product.model=Google TV Streamer\nro.build.version.release=14\n';
+    if (line.startsWith('cmd package query-activities')) {
+      return line.contains('SETTINGS') ? '  com.android.tv.settings/.MainSettings\n' : '  com.gathin.tvhome/.MainActivity\n';
+    }
+    if (line == 'pm list packages -e --user 0') return _extra.where((p) => !_switched.contains(p)).map((p) => 'package:$p\n').join();
+    if (line == 'pm list packages -d --user 0') return ['com.android.printspooler', ..._switched].map((p) => 'package:$p\n').join();
+    if (RegExp(r'^pm (disable-user|enable) --user 0 (\S+)$').firstMatch(line) case final change?) {
+      change[1] == 'enable' ? _switched.remove(change[2]) : _switched.add(change[2]!);
+    }
+    if (line.contains('dumpsys package \$p')) return _extra.map((p) => 'OK $p\n').join();
     if (line == 'pm list packages -3') return _apps.keys.map((p) => 'package:$p\n').join();
     if (line == 'pm list packages -d') return 'package:com.fptplay.tv\npackage:com.vendor.adservice\n';
     if (line.startsWith('pm list packages com.gathin')) return 'package:com.gathin.tvhome\n';
@@ -118,6 +134,12 @@ class DemoStore implements Store {
   Future<List<SavedTv>> tvs() async => list;
   @override
   Future<void> remember(List<SavedTv> tvs) async => list = tvs;
+
+  final off = <String, List<String>>{};
+  @override
+  Future<List<String>> turnedOff(String serial) async => off[serial] ?? [];
+  @override
+  Future<void> rememberOff(String serial, List<String> packages) async => off[serial] = packages;
 }
 
 class DemoShelf implements Shelf {

@@ -192,6 +192,48 @@ void main() {
     await shut(tester, session);
   });
 
+  testWidgets('nothing is turned off until the person confirms, and it can be undone', (tester) async {
+    final session = await open(tester, const Size(402, 874));
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    Future<void> press(Finder what) async {
+      await tester.ensureVisible(what);
+      await tester.pump();
+      await tester.tap(what);
+      await settle();
+    }
+
+    Iterable<String> changes() => tv.sent.where((s) => s.startsWith('pm disable-user') || s.startsWith('pm enable'));
+    await press(find.bySemanticsLabel('Thêm').first);
+    await press(find.text('Tối ưu TV'));
+    await settle();
+    expect(find.text('Chưa có danh sách cho TV này'), findsOneWidget);
+    await press(find.text('com.android.adservices.api'));
+    await press(find.textContaining(RegExp(r'^Tắt \d+ gói$')));
+    await press(find.text('Hủy'));
+    expect(changes(), isEmpty);
+    await press(find.textContaining(RegExp(r'^Tắt \d+ gói$')));
+    await press(find.textContaining(RegExp(r'^Tắt \d+ gói$')).last);
+    await settle();
+    expect(changes(), isNotEmpty);
+    expect(changes().join(), isNot(contains('adservices')));
+    expect(find.textContaining(RegExp(r'^Đã tắt \d+ gói$')), findsWidgets);
+    final off = changes().map((s) => s.split(' ').last).toSet();
+    tv.sent.clear();
+    await press(find.text('Hoàn tác'));
+    await press(find.text('Bật lại tất cả'));
+    await settle();
+    expect(changes().where((s) => s.startsWith('pm enable')).map((s) => s.split(' ').last).toSet(), off);
+    expect(session.turnedOff, isEmpty);
+    expect(tester.takeException(), isNull);
+    await shut(tester, session);
+  });
+
   testWidgets('nothing is removed until the person confirms', (tester) async {
     final session = await open(tester, const Size(402, 874));
     await tester.tap(find.bySemanticsLabel('Ứng dụng').first);

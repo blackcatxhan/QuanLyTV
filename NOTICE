@@ -1,5 +1,6 @@
 This repository contains work from the cleanyourtv project, https://github.com/Gathin23/cleanyourtv:
-the launcher themes in themes/, and tools and rules that the programs in app/ and src/ build on.
+the launcher themes in themes/, and tools and rules that the programs in app/ and src/ build on, and the tested
+package lists gathered in app/assets/tvs.json.
 That work is used under the licence below. Photos and pictures inside a theme can have their own
 licence, named in the CREDITS.md of that theme's folder.
 

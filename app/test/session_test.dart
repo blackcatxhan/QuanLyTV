@@ -41,6 +41,12 @@ class MemoryStore implements Store {
   Future<List<SavedTv>> tvs() async => list;
   @override
   Future<void> remember(List<SavedTv> tvs) async => list = tvs;
+
+  final off = <String, List<String>>{};
+  @override
+  Future<List<String>> turnedOff(String serial) async => off[serial] ?? [];
+  @override
+  Future<void> rememberOff(String serial, List<String> packages) async => off[serial] = packages;
 }
 
 class TempShelf implements Shelf {

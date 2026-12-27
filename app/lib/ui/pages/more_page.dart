@@ -10,6 +10,7 @@ import '../theme.dart';
 
 enum Drawer {
   overview('Tổng quan', 'Thông tin TV, bộ nhớ và RAM', Icons.monitor_heart_outlined),
+  tune('Tối ưu TV', 'Tắt quảng cáo và gói thừa, hoàn tác được', Icons.auto_fix_high_outlined),
   files('Tệp trên TV', 'Chép lên, tải về, xóa', Icons.folder_outlined),
   customise('Tùy biến', 'Âm lượng, hẹn giờ, DNS, dock, giao diện', Icons.tune_rounded),
   tools('Công cụ', 'Cài đặt TV, khởi động lại, nhật ký', Icons.build_outlined);

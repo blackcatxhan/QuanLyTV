@@ -28,3 +28,4 @@ flutter:
   assets:
     - assets/helper/info.dex
     - assets/helper/keys.dex
+    - assets/tvs.json

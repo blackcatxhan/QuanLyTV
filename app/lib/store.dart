@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'adb/keys.dart';
 import 'tv/extras.dart' show ThemeFiles;
+import 'tv/tune.dart' show TvLists;
 
 class SavedTv {
   const SavedTv({required this.serial, required this.host, required this.model});
@@ -22,6 +23,10 @@ abstract class Store {
   Future<AdbKey> key();
   Future<List<SavedTv>> tvs();
   Future<void> remember(List<SavedTv> tvs);
+
+  /// Packages this app turned off on the TV with that serial number, for turning them on again.
+  Future<List<String>> turnedOff(String serial);
+  Future<void> rememberOff(String serial, List<String> packages);
 }
 
 /// Kept in the app's private folder. Android's cloud backup is switched off for it in the manifest, so the
@@ -71,6 +76,21 @@ class FileStore implements Store {
 
   @override
   Future<void> remember(List<SavedTv> tvs) => _write('tvs.json', [for (final tv in tvs) tv.toJson()]);
+
+  Future<Map<String, dynamic>> _off() async => switch (await _read('off.json')) {
+        final Map<String, dynamic> all => all,
+        _ => {},
+      };
+
+  @override
+  Future<List<String>> turnedOff(String serial) async => switch ((await _off())[serial]) {
+        final List<dynamic> list => list.whereType<String>().toList(),
+        _ => [],
+      };
+
+  @override
+  Future<void> rememberOff(String serial, List<String> packages) async =>
+      _write('off.json', {...await _off(), serial: packages}..removeWhere((_, list) => (list as List).isEmpty));
 }
 
 enum Kind { picture, video, file }
@@ -173,5 +193,6 @@ class Library {
       };
 
   Future<Uint8List> helper() => _load('assets/helper/info.dex');
+  Future<TvLists> tvLists() async => TvLists.parse(utf8.decode(await _load('assets/tvs.json')));
   Future<Uint8List> keys() => _load('assets/helper/keys.dex');
 }

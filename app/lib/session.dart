@@ -13,6 +13,7 @@ import 'tv/keypad.dart';
 import 'tv/live.dart';
 import 'tv/names.dart';
 import 'tv/ops.dart' as ops;
+import 'tv/tune.dart' as tune;
 import 'tv/tv.dart';
 
 enum Phase { idle, connecting, askAllow, connected, reconnecting }
@@ -90,6 +91,10 @@ class Session extends ChangeNotifier {
   final _notices = StreamController<Notice>.broadcast();
   Stream<Notice> get notices => _notices.stream;
   void say(String text, {bool bad = false}) => _notices.add(Notice(text, bad: bad));
+
+  /// What this app has turned off on this TV.
+  List<String> turnedOff = [];
+  String _serial = '';
 
   TvLink? _tv;
   Keypad? _keypad;
@@ -169,7 +174,9 @@ class Session extends ChangeNotifier {
     unawaited(tv.done.then((_) => _onLost(tv)));
     info = await ops.status(tv);
     final serial = (await tv.shell('getprop ro.serialno')).trim();
+    final off = await store.turnedOff(_serial = serial.isEmpty ? target : serial);
     if (attempt != _attempt) return;
+    turnedOff = off;
     phase = Phase.connected;
     error = '';
     if (Keypad.helps(info.sdk)) unawaited((_keypad = Keypad(tv, library.keys)).open());
@@ -234,6 +241,7 @@ class Session extends ChangeNotifier {
     apps = [];
     details = {};
     usage = {};
+    turnedOff = [];
     ram = [];
     frame.value = null;
     frameProblem.value = '';
@@ -602,6 +610,42 @@ class Session extends ChangeNotifier {
       final file = await shelf.blank('man-hinh-${_stamp()}.png');
       await file.writeAsBytes(picture, flush: true);
       await _keep(job, file, Kind.picture);
+    }));
+  }
+
+  // --- turning off what the TV does not need ---------------------------------------------------
+
+  Future<tune.Plan?> tunePlan() => act((tv) async => tune.plan(tv, await library.tvLists()));
+
+  void _rememberOff(String serial, List<String> packages) {
+    if (serial == _serial) turnedOff = packages;
+    _changed();
+  }
+
+  void turnOff(List<String> packages) {
+    final serial = _serial;
+    _enqueue(Job('Đang tối ưu TV', 'Đã tối ưu TV', '${packages.length} gói', (tv, job) async {
+      final before = await store.turnedOff(serial);
+      var asked = <String>[];
+      List<String> together(List<String> more) => {...before, ...more}.toList();
+      final done = await tune.turnOff(tv, packages, progress: _progress(job), save: (list) async {
+        asked = list;
+        await store.rememberOff(serial, together(list));
+        _rememberOff(serial, together(list));
+      });
+      await store.rememberOff(serial, together(done));
+      _rememberOff(serial, together(done));
+      if (done.length < asked.length) job.message = 'Đã tắt ${done.length} gói, TV giữ lại ${asked.length - done.length} gói';
+    }));
+  }
+
+  void turnBackOn() {
+    final serial = _serial, packages = turnedOff;
+    _enqueue(Job('Đang hoàn tác', 'Đã hoàn tác', '${packages.length} gói', (tv, job) async {
+      final left = await tune.turnOn(tv, packages, progress: _progress(job));
+      await store.rememberOff(serial, left);
+      _rememberOff(serial, left);
+      if (left.isNotEmpty) throw Failed('TV không bật lại ${left.length} gói. Hãy thử lại sau khi khởi động lại TV.');
     }));
   }
 

@@ -12,6 +12,7 @@ import 'pages/files_page.dart';
 import 'pages/more_page.dart';
 import 'pages/remote_page.dart';
 import 'pages/screen_page.dart';
+import 'pages/tune_page.dart';
 import 'parts/controls.dart';
 import 'parts/surfaces.dart';
 import 'scope.dart';
@@ -119,6 +120,7 @@ class _ShellState extends State<Shell> {
           (Section.apps, _) => const AppsPage(),
           (Section.more, null) => MorePage(onOpen: (drawer) => _go(Section.more, drawer)),
           (Section.more, Drawer.overview) => const OverviewPage(),
+          (Section.more, Drawer.tune) => const TunePage(),
           (Section.more, Drawer.files) => const FilesPage(),
           (Section.more, Drawer.customise) => const CustomisePage(),
           (Section.more, Drawer.tools) => const ToolsPage(),
