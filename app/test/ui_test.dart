@@ -163,6 +163,20 @@ void main() {
     await shut(tester, session);
   });
 
+  testWidgets('video takes the place of the picture, and hiding the TV hides it', (tester) async {
+    final session = await open(tester, const Size(402, 874));
+    expect(find.byType(Texture), findsNothing);
+    session.video.value = 7;
+    await tester.pump();
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 7);
+    final size = tester.getSize(find.byType(Texture));
+    expect(size.width / size.height, closeTo(16 / 9, .02));
+    await tester.tap(find.byIcon(Icons.visibility_rounded));
+    await tester.pump();
+    expect(find.byType(Texture), findsNothing);
+    await shut(tester, session);
+  });
+
   testWidgets('holding the disc repeats, and letting go stops it', (tester) async {
     final session = await open(tester, const Size(402, 874));
     int downs() => tv.sent.where((s) => s.endsWith('DPAD_DOWN')).length;

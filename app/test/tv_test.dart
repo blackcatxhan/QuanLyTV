@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quanlytv/tv/discovery.dart';
@@ -188,6 +190,30 @@ void main() {
       final tv = FakeTv()..picture = Uint8List.fromList([...utf8.encode('open mma failed\n'), 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 1]);
       expect(await extras.screenshot(tv), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 1]);
       await expectLater(extras.screenshot(FakeTv()), failed);
+    });
+
+    test('a light picture is unpacked to the same pixels', () async {
+      Uint8List raw(int format, {bool colourSpace = true}) {
+        final head = Uint8List(colourSpace ? 16 : 12);
+        ByteData.sublistView(head)
+          ..setUint32(0, 2, Endian.little)
+          ..setUint32(4, 2, Endian.little)
+          ..setUint32(8, format, Endian.little);
+        return Uint8List.fromList([...head, 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 9, 8, 7, 255]);
+      }
+
+      for (final colourSpace in [true, false]) {
+        final tv = FakeTv()
+          ..picture = Uint8List.fromList([...utf8.encode('warning\n'), ...gzip.encode(raw(1, colourSpace: colourSpace))]);
+        final codec = await ui.instantiateImageCodec((await extras.glimpse(tv))!);
+        final image = (await codec.getNextFrame()).image;
+        expect((image.width, image.height), (2, 2));
+        expect((await image.toByteData())!.buffer.asUint8List(),
+            [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 9, 8, 7, 255]);
+      }
+      expect(extras.bitmap(Uint8List.fromList(gzip.encode(raw(4)))), isNull);
+      expect(await extras.glimpse(FakeTv()..picture = Uint8List.fromList(utf8.encode('gzip: not found'))), isNull);
+      await expectLater(extras.glimpse(FakeTv()..picture = Uint8List.fromList(gzip.encode([]))), failed);
     });
 
     test('the launcher must be there before its files are touched', () async {

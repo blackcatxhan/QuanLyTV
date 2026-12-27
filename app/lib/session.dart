@@ -9,6 +9,7 @@ import 'store.dart';
 import 'tv/discovery.dart';
 import 'tv/extras.dart' as extras;
 import 'tv/guard.dart' as guard;
+import 'tv/live.dart';
 import 'tv/names.dart';
 import 'tv/ops.dart' as ops;
 import 'tv/tv.dart';
@@ -47,6 +48,7 @@ class Session extends ChangeNotifier {
     required this.shelf,
     required this.library,
     required this.link,
+    this.decoder,
     this.find = _findTvs,
     this.beat = const Duration(seconds: 3),
   });
@@ -55,6 +57,9 @@ class Session extends ChangeNotifier {
   final Shelf shelf;
   final Library library;
   final Connector link;
+
+  /// Null where the app cannot show video; the glass then gets single pictures.
+  final VideoDecoder? decoder;
   final Future<List<String>> Function() find;
   final Duration beat;
 
@@ -77,6 +82,9 @@ class Session extends ChangeNotifier {
   /// The latest picture of the TV's screen, and why there is none.
   final frame = ValueNotifier<Uint8List?>(null);
   final frameProblem = ValueNotifier<String>('');
+
+  /// The texture with the TV's video on it. It keeps its last picture until a newer one is in [frame].
+  final video = ValueNotifier<int?>(null);
 
   final _notices = StreamController<Notice>.broadcast();
   Stream<Notice> get notices => _notices.stream;
@@ -103,10 +111,13 @@ class Session extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _pulse?.cancel();
+    _stopVideo();
     _tv?.close();
+    decoder?.close();
     _notices.close();
     frame.dispose();
     frameProblem.dispose();
+    video.dispose();
     super.dispose();
   }
 
@@ -151,6 +162,7 @@ class Session extends ChangeNotifier {
     });
     if (attempt != _attempt || _disposed) return tv.close();
     _tv = tv;
+    _noVideo = _heavyOnly = false;
     host = target;
     unawaited(tv.done.then((_) => _onLost(tv)));
     info = await ops.status(tv);
@@ -221,6 +233,8 @@ class Session extends ChangeNotifier {
     ram = [];
     frame.value = null;
     frameProblem.value = '';
+    _stopVideo();
+    video.value = null;
   }
 
   void disconnect() {
@@ -234,6 +248,7 @@ class Session extends ChangeNotifier {
   void _onLost(TvLink tv) {
     if (_disposed || !identical(tv, _tv)) return;
     _tv = null;
+    _stopVideo();
     phase = Phase.reconnecting;
     _changed();
     if (!_away) unawaited(_recover());
@@ -260,7 +275,10 @@ class Session extends ChangeNotifier {
     _changed();
   }
 
-  void pause() => _away = true;
+  void pause() {
+    _away = true;
+    _stopVideo(); // the system takes the decoder away from an app in the background
+  }
 
   Future<void> resume() async {
     if (!_away) return;
@@ -309,23 +327,75 @@ class Session extends ChangeNotifier {
 
   bool _grabbing = false;
 
+  /// This TV only gives PNG pictures.
+  bool _heavyOnly = false;
+
   Future<void> grab() async {
     final tv = _tv;
     if (tv == null || _grabbing || _away || busy) return;
     _grabbing = true;
     try {
-      final picture = await extras.screenshot(tv);
+      Uint8List? picture;
+      if (!_heavyOnly) {
+        picture = await extras.glimpse(tv);
+        if (picture == null && identical(tv, _tv)) _heavyOnly = true;
+      }
+      picture ??= await extras.screenshot(tv);
       if (identical(tv, _tv) && !_disposed) {
         frame.value = picture;
+        if (_live == null) video.value = null;
         frameProblem.value = '';
       }
     } on Failed catch (e) {
       if (identical(tv, _tv) && !_disposed) {
         frame.value = null;
+        if (_live == null) video.value = null;
         frameProblem.value = e.message;
       }
     } finally {
       _grabbing = false;
+    }
+  }
+
+  LiveVideo? _live;
+  Object? _viewer;
+  bool _noVideo = false;
+
+  /// Keep the TV's video running for [viewer]. False when there is none to be had now: ask for pictures.
+  bool watch(Object viewer) {
+    final tv = _tv, decoder = this.decoder;
+    if (tv == null || decoder == null || _noVideo || _away || busy) {
+      unwatch(viewer);
+      return false;
+    }
+    _viewer = viewer;
+    if (_live == null) unawaited(_play(tv, decoder));
+    return true;
+  }
+
+  /// Only the last one watching can stop it: the full screen takes over from the page below it.
+  void unwatch(Object viewer) {
+    if (identical(viewer, _viewer)) _stopVideo();
+  }
+
+  void _stopVideo() {
+    _live?.stop();
+    _live = _viewer = null;
+  }
+
+  Future<void> _play(Tv tv, VideoDecoder decoder) async {
+    late final LiveVideo live;
+    live = _live = LiveVideo(tv, decoder, screen: info.screen, onPicture: (texture) {
+      if (_disposed || !identical(live, _live)) return;
+      video.value = texture;
+      frameProblem.value = '';
+    });
+    try {
+      await live.run();
+    } on Exception {
+      if (!identical(live, _live)) return;
+      _stopVideo();
+      _noVideo = true; // until the next connection
     }
   }
 

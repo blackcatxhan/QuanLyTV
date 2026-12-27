@@ -3,6 +3,8 @@
 library;
 
 import 'dart:convert';
+import 'dart:io' show gzip;
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -140,7 +142,14 @@ Future<void> setDns(Tv tv, String mode, [String host = '']) async {
 
 Future<Uint8List> screenshot(Tv tv) async {
   final data = await tv.exec('screencap -p', timeout: const Duration(seconds: 60));
-  const start = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]; // some TVs print driver warnings ahead of the picture
+  return _from(data, _png) ?? (throw _noPicture);
+}
+
+const _noPicture = Failed('Không chụp được. TV hình, HDMI và vài ứng dụng phim chặn chụp màn hình.');
+const _png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a];
+
+/// [data] from where [start] is: some TVs print driver warnings ahead of the picture.
+Uint8List? _from(Uint8List data, List<int> start) {
   for (var at = 0; at <= data.length - start.length; at++) {
     var same = true;
     for (var i = 0; same && i < start.length; i++) {
@@ -148,7 +157,52 @@ Future<Uint8List> screenshot(Tv tv) async {
     }
     if (same) return Uint8List.sublistView(data, at);
   }
-  throw const Failed('Không chụp được. TV hình, HDMI và vài ứng dụng phim chặn chụp màn hình.');
+  return null;
+}
+
+/// A picture for looking at, not for keeping. Making a PNG takes a TV's processor seconds; light compression
+/// takes a third of that. Null when this TV cannot do it this way.
+Future<Uint8List?> glimpse(Tv tv) async {
+  final data = await tv.exec('screencap 2>/dev/null | gzip -1', timeout: const Duration(seconds: 60));
+  final packed = _from(data, const [0x1f, 0x8b, 8]);
+  return packed == null ? null : Isolate.run(() => bitmap(packed));
+}
+
+/// A BMP from what `screencap` writes: width, height, format, from Android 9 a colour space, then the pixels.
+/// Null for a pixel format this does not know.
+Uint8List? bitmap(Uint8List packed) {
+  final List<int> plain;
+  try {
+    plain = gzip.decode(packed);
+  } on FormatException {
+    return null;
+  }
+  final raw = plain is Uint8List ? plain : Uint8List.fromList(plain);
+  if (raw.length < 16) throw _noPicture;
+  final head = ByteData.sublistView(raw);
+  final width = head.getUint32(0, Endian.little), height = head.getUint32(4, Endian.little);
+  final format = head.getUint32(8, Endian.little);
+  final size = width * height * 4, skip = raw.length - size;
+  if ((format != 1 && format != 2) || width == 0 || height == 0 || (skip != 12 && skip != 16)) return null;
+  const top = 66;
+  final out = Uint8List(top + size);
+  final to = ByteData.sublistView(out);
+  void word(int at, int value) => to.setUint32(at, value, Endian.little);
+  out.setAll(0, const [0x42, 0x4d]);
+  word(2, out.length);
+  word(10, top);
+  word(14, 40);
+  word(18, width);
+  to.setInt32(22, -height, Endian.little); // the first row is the top one
+  to.setUint16(26, 1, Endian.little);
+  to.setUint16(28, 32, Endian.little);
+  word(30, 3); // where each colour sits follows
+  word(34, size);
+  word(54, 0x0000ff);
+  word(58, 0x00ff00);
+  word(62, 0xff0000);
+  out.setRange(top, out.length, raw, skip);
+  return out;
 }
 
 /// Coordinates are fractions of the picture, so any preview size works.

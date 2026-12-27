@@ -25,6 +25,7 @@ typedef Progress = void Function(int percent);
 abstract class Tv {
   Future<String> shell(String line, {Duration timeout = quick});
   Future<Uint8List> exec(String line, {Duration timeout = quick});
+  Stream<Uint8List> stream(String line);
   Future<void> push(Stream<List<int>> data, int size, String target, {Progress? progress});
   Future<void> pull(String source, FutureOr<void> Function(Uint8List part) sink, {Progress? progress});
 }

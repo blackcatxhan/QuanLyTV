@@ -68,3 +68,12 @@ flutter test tool/readme_test.dart --dart-define=OUT=build/readme --dart-define=
 ```powershell
 python tool/readme_images.py build/readme <flutter>/bin/cache/artifacts/material_fonts
 ```
+
+## Hình TV trong ứng dụng
+
+- **iPhone, iPad:** mục Điều khiển, mục Màn hình và chế độ toàn màn hình phát video trực tiếp. TV dùng lệnh có sẵn
+  `screenrecord` để gửi H.264 (ngang 848 điểm), ứng dụng không chép gì lên TV. Android tự dừng lệnh này sau ba phút, ứng dụng
+  mở lại ngay. Các mục còn lại dùng ảnh chụp.
+- **Android, Windows, macOS:** ảnh chụp liên tiếp, nén nhẹ để TV đỡ phải tính toán.
+- TV không phát được video, hoặc không có `gzip`, thì ứng dụng tự lùi về ảnh nén nhẹ, rồi ảnh PNG.
+- Mã: `app/lib/tv/live.dart` (nhận và ghép hình), `app/ios/Runner/TvVideo.swift` (giải mã, có kiểm thử trong `RunnerTests`).

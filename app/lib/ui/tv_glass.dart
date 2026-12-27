@@ -32,11 +32,15 @@ class Mirror extends ChangeNotifier {
 
 /// The television itself: its picture, or what it is doing when it will not show one.
 class TvGlass extends StatefulWidget {
-  const TvGlass({super.key, required this.mirror, required this.every, this.full = false, this.onExpand});
+  const TvGlass(
+      {super.key, required this.mirror, required this.every, this.live = false, this.full = false, this.onExpand});
   final Mirror mirror;
 
   /// The pause between two pictures. A picture keeps the TV busy, so only the screen page asks quickly.
   final Duration every;
+
+  /// Video in place of single pictures, where the app can show it.
+  final bool live;
 
   /// Fill the space given, without a frame.
   final bool full;
@@ -50,10 +54,12 @@ class _TvGlassState extends State<TvGlass> {
   Timer? _next;
   Offset? _from;
   Offset? _at;
+  late final Session _session;
 
   @override
   void initState() {
     super.initState();
+    _session = SessionScope.read(context);
     widget.mirror.addListener(_wake);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loop());
   }
@@ -65,11 +71,12 @@ class _TvGlassState extends State<TvGlass> {
       old.mirror.removeListener(_wake);
       widget.mirror.addListener(_wake);
     }
-    if (old.every != widget.every) _wake();
+    if (old.every != widget.every || old.live != widget.live) _wake();
   }
 
   @override
   void dispose() {
+    _session.unwatch(this);
     widget.mirror.removeListener(_wake);
     _next?.cancel();
     super.dispose();
@@ -82,18 +89,27 @@ class _TvGlassState extends State<TvGlass> {
 
   Future<void> _loop() async {
     if (!mounted) return;
-    final session = SessionScope.read(context);
     // A page under another one keeps quiet.
-    if (widget.mirror.on && session.connected && (ModalRoute.of(context)?.isCurrent ?? true)) await session.grab();
+    final wanted = widget.mirror.on && _session.connected && (ModalRoute.of(context)?.isCurrent ?? true);
+    if (!wanted || !widget.live) {
+      _session.unwatch(this);
+      if (wanted) await _session.grab();
+    } else if (!_session.watch(this)) {
+      await _session.grab();
+    }
     if (!mounted) return;
     _next?.cancel();
     _next = Timer(widget.every, _loop);
   }
 
+  double get _ratio {
+    final screen = _session.info.screen.split('x').map(double.tryParse).toList();
+    return screen.length == 2 && screen[0] != null && screen[1] != null ? screen[0]! / screen[1]! : 16 / 9;
+  }
+
   /// The part of the picture under the finger, as fractions, or null outside it.
   Offset? _spot(Offset local, Size size) {
-    final screen = SessionScope.read(context).info.screen.split('x').map(double.tryParse).toList();
-    final ratio = screen.length == 2 && screen[0] != null && screen[1] != null ? screen[0]! / screen[1]! : 16 / 9;
+    final ratio = _ratio;
     final fitted = size.width / size.height > ratio
         ? Size(size.height * ratio, size.height)
         : Size(size.width, size.width / ratio);
@@ -119,14 +135,21 @@ class _TvGlassState extends State<TvGlass> {
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.mirror, session.frame, session.frameProblem]),
+      listenable: Listenable.merge([widget.mirror, session.frame, session.frameProblem, session.video]),
       builder: (context, _) {
         final picture = widget.mirror.on ? session.frame.value : null;
+        final video = widget.mirror.on ? session.video.value : null;
+        final seen = picture != null || video != null;
         Widget screen = LayoutBuilder(builder: (context, box) {
-          final view = picture == null
-              ? _Words(session: session, mirror: widget.mirror)
-              : _Picture(picture, width: box.maxWidth);
-          if (!widget.mirror.touch || picture == null) return SizedBox.expand(child: view);
+          final view = video != null
+              ? Center(
+                  child: AspectRatio(
+                      aspectRatio: _ratio,
+                      child: Semantics(image: true, label: 'Hình trên TV', child: Texture(textureId: video))))
+              : picture != null
+                  ? _Picture(picture, width: box.maxWidth)
+                  : _Words(session: session, mirror: widget.mirror);
+          if (!widget.mirror.touch || !seen) return SizedBox.expand(child: view);
           return RawGestureDetector(
             gestures: {
               EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
@@ -145,13 +168,13 @@ class _TvGlassState extends State<TvGlass> {
         if (widget.full) return ColoredBox(color: Chassis.glass, child: screen);
         screen = Stack(children: [
           Positioned.fill(child: screen),
-          if (picture != null)
+          if (seen)
             Positioned(left: 0, right: 0, bottom: 0, child: IgnorePointer(child: _Caption(session: session))),
           Positioned(
             right: 0,
             top: 0,
             child: Row(children: [
-              if (widget.onExpand != null && picture != null)
+              if (widget.onExpand != null && seen)
                 _GlassButton(Icons.fullscreen_rounded, 'Toàn màn hình', widget.onExpand!),
               _GlassButton(
                   widget.mirror.on ? Icons.visibility_rounded : Icons.visibility_off_rounded,
@@ -288,7 +311,7 @@ class FullScreenTv extends StatelessWidget {
         backgroundColor: Chassis.glass,
         body: SafeArea(
           child: Stack(children: [
-            Positioned.fill(child: TvGlass(mirror: mirror, every: const Duration(milliseconds: 500), full: true)),
+            Positioned.fill(child: TvGlass(mirror: mirror, every: const Duration(milliseconds: 500), live: true, full: true)),
             Positioned(
                 left: 0, top: 0, child: _GlassButton(Icons.close_rounded, 'Đóng', () => Navigator.pop(context))),
           ]),

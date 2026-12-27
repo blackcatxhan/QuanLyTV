@@ -82,6 +82,47 @@ class AdbClient {
   /// Like [shell], but the bytes arrive untouched, which a picture needs.
   Future<Uint8List> exec(String line, {Duration timeout = quick}) => _collect('exec:$line', timeout);
 
+  /// What a command writes while it runs. Cancelling ends the command.
+  Stream<Uint8List> stream(String line) {
+    _Channel? channel;
+    Completer<void>? paused;
+    var over = false;
+    late final StreamController<Uint8List> out;
+    void wake() {
+      paused?.complete();
+      paused = null;
+    }
+
+    Future<void> run() async {
+      try {
+        final opened = channel = await _open('exec:$line', quick);
+        while (!over) {
+          // A still picture sends nothing for minutes, so silence is no sign of a lost TV here.
+          final part = await opened.read(long);
+          if (part == null || over) break;
+          out.add(part);
+          if (out.isPaused) await (paused = Completer<void>()).future;
+        }
+      } on Exception catch (e, trace) {
+        if (!over) out.addError(e, trace);
+      } finally {
+        channel?.close();
+      }
+      if (!over) await out.close();
+    }
+
+    out = StreamController(
+      onListen: run,
+      onResume: wake,
+      onCancel: () {
+        over = true;
+        channel?.close();
+        wake();
+      },
+    );
+    return out.stream;
+  }
+
   Future<Uint8List> _collect(String service, Duration timeout) async {
     final channel = await _open(service, timeout);
     final out = BytesBuilder(copy: false);
@@ -304,6 +345,7 @@ class _Channel {
     _closed = true;
     _client._streams.remove(local);
     _client._send(Packet(Command.close, local, _remote));
+    _wake();
   }
 
   /// A TV that says nothing for this long has left the network: the whole connection is given up.

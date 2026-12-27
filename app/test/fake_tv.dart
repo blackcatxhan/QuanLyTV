@@ -36,6 +36,16 @@ class FakeTv implements Tv {
     return picture;
   }
 
+  /// What each stream sends, in turn; a stream stays open until it is cancelled.
+  final streams = <StreamController<Uint8List>>[];
+  @override
+  Stream<Uint8List> stream(String line) {
+    sent.add(line);
+    final out = StreamController<Uint8List>();
+    streams.add(out);
+    return out.stream;
+  }
+
   @override
   Future<void> push(Stream<List<int>> data, int size, String target, {Progress? progress}) async {
     sent.add('--push $target');

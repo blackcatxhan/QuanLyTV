@@ -48,6 +48,13 @@ class AdbTv implements TvLink {
   Future<Uint8List> exec(String line, {Duration timeout = quick}) => _run(() => _client.exec(line, timeout: timeout));
 
   @override
+  Stream<Uint8List> stream(String line) => _client.stream(line).handleError((Object e) => throw switch (e) {
+        AdbLost() => const Failed('Mất kết nối với TV.'),
+        AdbRefused(:final reason) => Failed(reason),
+        _ => e,
+      });
+
+  @override
   Future<void> push(Stream<List<int>> data, int size, String target, {Progress? progress}) =>
       _run(() => _client.push(data, target, onProgress: (sent) => progress?.call(_percent(sent, size))));
 

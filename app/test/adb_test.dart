@@ -71,6 +71,31 @@ void main() {
     client.close();
   });
 
+  test('a stream gives what comes, and leaving it closes only that command', () async {
+    final never = Completer<List<int>>();
+    addTearDown(() => never.complete(const []));
+    answer = (service) => service.contains('still') ? never.future : utf8.encode(service);
+    final client = await connect();
+    expect(utf8.decode((await client.stream('video').toList()).expand((part) => part).toList()), 'exec:video');
+    final still = StreamIterator(client.stream('still'));
+    final next = still.moveNext();
+    await client.shell('id');
+    await still.cancel();
+    expect(await next, isFalse);
+    expect(await client.shell('id'), 'shell:id');
+    expect(client.isClosed, isFalse);
+    client.close();
+  });
+
+  test('a stream reports a connection that is lost', () async {
+    answer = (service) => service.contains('still') ? Completer<List<int>>().future : utf8.encode(service);
+    final client = await connect();
+    final all = client.stream('still').toList();
+    await client.shell('id');
+    tv.dropConnection();
+    await expectLater(all, throwsA(isA<AdbLost>()));
+  });
+
   test('a quick command does not wait for a slow one', () async {
     final slow = Completer<List<int>>();
     answer = (service) => service.contains('slow') ? slow.future : utf8.encode('fast');

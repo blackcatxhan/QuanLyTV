@@ -110,6 +110,13 @@ jobs:
       - uses: ./.github/actions/flutter
         with:
           version: ${{ env.FLUTTER_VERSION }}
+      - name: Test the video decoder on a simulator
+        run: |
+          flutter build ios --simulator --debug --config-only
+          phone=$(xcrun simctl list devices available --json |
+            jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
+          xcodebuild test -quiet -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$phone" \
+            -derivedDataPath "$RUNNER_TEMP/test" CODE_SIGNING_ALLOWED=NO
       - run: flutter build ios --no-codesign $BUILD_FLAGS
 
       - name: Sign

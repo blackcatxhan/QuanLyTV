@@ -108,6 +108,9 @@ class _ShellState extends State<Shell> {
 
   Duration get _every => Duration(milliseconds: _section == Section.screen ? 600 : 2500);
 
+  /// The other pages are about something else, and video keeps a small TV busier than a picture now and then.
+  bool get _live => _section == Section.screen || _section == Section.remote;
+
   Widget get _page => KeyedSubtree(
         key: ValueKey((_section, _drawer)),
         child: switch ((_section, _drawer)) {
@@ -155,7 +158,7 @@ class _ShellState extends State<Shell> {
               : Center(
                   child: SizedBox(
                     width: _section == Section.screen ? null : glassWidth,
-                    child: TvGlass(mirror: _mirror, every: _every, onExpand: _expand),
+                    child: TvGlass(mirror: _mirror, every: _every, live: _live, onExpand: _expand),
                   ),
                 ),
         ),
@@ -190,7 +193,7 @@ class _ShellState extends State<Shell> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0) + _bottom,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TvGlass(mirror: _mirror, every: _every, onExpand: _expand),
+            TvGlass(mirror: _mirror, every: _every, live: _live, onExpand: _expand),
             const SizedBox(height: 14),
             _knobs,
             const SizedBox(height: 14),
