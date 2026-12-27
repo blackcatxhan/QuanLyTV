@@ -100,8 +100,9 @@ class _ConnectPageState extends State<ConnectPage> {
                 onTap: trying ? null : () => _connect(session, host)),
           ),
       ] else if (session.scanned && !session.scanning)
-        const Note('Không thấy TV nào. Kiểm tra TV đã bật gỡ lỗi mạng và cùng Wi-Fi. Nếu máy vừa hỏi quyền '
-            'mạng cục bộ, hãy cho phép rồi tìm lại.'),
+        const Note('Không thấy TV nào. Kiểm tra TV đã bật gỡ lỗi mạng. Nếu máy vừa hỏi quyền mạng cục bộ, hãy '
+            'cho phép rồi bấm tìm lại. TV cắm dây mạng và điện thoại dùng Wi-Fi đôi khi ở hai dải khác nhau nên '
+            'không dò thấy — khi đó hãy nhập địa chỉ IP của TV ở dưới; lần sau ứng dụng tự nối lại.'),
       const SectionStamp('Nhập địa chỉ IP'),
       Row(children: [
         Expanded(
@@ -109,6 +110,7 @@ class _ConnectPageState extends State<ConnectPage> {
               controller: _address,
               hint: '192.168.1.50',
               keyboard: const TextInputType.numberWithOptions(decimal: true),
+              formatters: const [DotsAndDigits()],
               action: TextInputAction.go,
               onSubmitted: (value) => _connect(session, value.replaceAll(',', '.'))),
         ),

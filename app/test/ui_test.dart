@@ -12,6 +12,38 @@ import 'package:quanlytv/ui/shell.dart' show Section;
 import '../tool/demo_tv.dart';
 
 void main() {
+  group('the IP field turns a comma into a dot', () {
+    String typed(String text) {
+      const formatter = DotsAndDigits();
+      var value = TextEditingValue.empty;
+      for (var i = 0; i < text.length; i++) {
+        final next = value.text + text[i];
+        value = formatter.formatEditUpdate(
+            value, TextEditingValue(text: next, selection: TextSelection.collapsed(offset: next.length)));
+      }
+      return value.text;
+    }
+
+    test('a decimal keyboard that shows commas still makes an address', () {
+      expect(typed('192,168,1,50'), '192.168.1.50');
+      expect(typed('192.168.1.50'), '192.168.1.50');
+    });
+
+    test('letters and spaces are dropped', () {
+      expect(typed('abc 10,0 . 0 ,8'), '10.0.0.8');
+    });
+
+    test('a comma typed in the middle keeps the cursor and the rest', () {
+      const formatter = DotsAndDigits();
+      final before = formatter.formatEditUpdate(
+          TextEditingValue.empty, const TextEditingValue(text: '19250', selection: TextSelection.collapsed(offset: 3)));
+      final after = formatter.formatEditUpdate(before,
+          const TextEditingValue(text: '192,50', selection: TextSelection.collapsed(offset: 4)));
+      expect(after.text, '192.50');
+      expect(after.selection.baseOffset, 4);
+    });
+  });
+
   late DemoTv tv;
 
   Future<Session> open(WidgetTester tester, Size size,

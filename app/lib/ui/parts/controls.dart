@@ -516,6 +516,32 @@ class SwitchRow extends StatelessWidget {
 }
 
 /// A field sunk into the metal.
+/// Keeps a field to digits and dots, and turns the comma that a decimal
+/// keyboard shows in some languages (Vietnamese among them) into a dot, so an
+/// address reads 192.168.1.50 while it is typed, not 192,168,1,50.
+class DotsAndDigits extends TextInputFormatter {
+  const DotsAndDigits();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue _, TextEditingValue value) {
+    var offset = value.selection.end;
+    final out = StringBuffer();
+    for (var i = 0; i < value.text.length; i++) {
+      final ch = value.text[i];
+      final code = ch.codeUnitAt(0);
+      if (ch == ',' || ch == '.') {
+        out.write('.');
+      } else if (code >= 0x30 && code <= 0x39) {
+        out.write(ch);
+      } else if (i < value.selection.end) {
+        offset--; // a dropped character sat before the cursor
+      }
+    }
+    final text = out.toString();
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: offset.clamp(0, text.length)));
+  }
+}
+
 class Slot extends StatelessWidget {
   const Slot({
     super.key,
@@ -525,6 +551,7 @@ class Slot extends StatelessWidget {
     this.onChanged,
     this.keyboard,
     this.maxLength,
+    this.formatters,
     this.action = TextInputAction.done,
     this.autofocus = false,
     this.icon,
@@ -535,6 +562,7 @@ class Slot extends StatelessWidget {
   final ValueChanged<String>? onSubmitted, onChanged;
   final TextInputType? keyboard;
   final int? maxLength;
+  final List<TextInputFormatter>? formatters;
   final TextInputAction action;
   final bool autofocus;
   final IconData? icon;
@@ -553,7 +581,7 @@ class Slot extends StatelessWidget {
       autofocus: autofocus,
       autocorrect: false,
       enableSuggestions: false,
-      inputFormatters: [if (maxLength != null) LengthLimitingTextInputFormatter(maxLength)],
+      inputFormatters: [if (maxLength != null) LengthLimitingTextInputFormatter(maxLength), ...?formatters],
       style: c.body.copyWith(fontSize: 16),
       decoration: InputDecoration(
         hintText: hint,
