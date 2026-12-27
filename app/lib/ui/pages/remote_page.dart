@@ -33,7 +33,7 @@ class _RemotePageState extends State<RemotePage> {
   }
 
   Session get _session => SessionScope.read(context);
-  Future<void> _press(String key) => _session.tell((tv) => ops.key(tv, key));
+  Future<void> _press(String key) => _session.press(key);
 
   static final _keyboard = {
     LogicalKeyboardKey.arrowUp: 'up', LogicalKeyboardKey.arrowDown: 'down', //

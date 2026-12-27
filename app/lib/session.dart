@@ -9,6 +9,7 @@ import 'store.dart';
 import 'tv/discovery.dart';
 import 'tv/extras.dart' as extras;
 import 'tv/guard.dart' as guard;
+import 'tv/keypad.dart';
 import 'tv/live.dart';
 import 'tv/names.dart';
 import 'tv/ops.dart' as ops;
@@ -91,6 +92,7 @@ class Session extends ChangeNotifier {
   void say(String text, {bool bad = false}) => _notices.add(Notice(text, bad: bad));
 
   TvLink? _tv;
+  Keypad? _keypad;
   Timer? _pulse;
   int _turn = 0;
   int _attempt = 0;
@@ -170,6 +172,7 @@ class Session extends ChangeNotifier {
     if (attempt != _attempt) return;
     phase = Phase.connected;
     error = '';
+    if (Keypad.helps(info.sdk)) unawaited((_keypad = Keypad(tv, library.keys)).open());
     _changed();
     await _remember(SavedTv(serial: serial.isEmpty ? target : serial, host: target, model: info.model));
     _pulse ??= Timer.periodic(beat, (_) => _onPulse());
@@ -225,6 +228,7 @@ class Session extends ChangeNotifier {
   void _drop() {
     final tv = _tv;
     _tv = null; // first, so its end is not mistaken for a lost connection
+    _keypad = null; // ends with the connection
     tv?.close();
     info = const ops.TvInfo();
     apps = [];
@@ -248,6 +252,7 @@ class Session extends ChangeNotifier {
   void _onLost(TvLink tv) {
     if (_disposed || !identical(tv, _tv)) return;
     _tv = null;
+    _keypad = null;
     _stopVideo();
     phase = Phase.reconnecting;
     _changed();
@@ -419,6 +424,11 @@ class Session extends ChangeNotifier {
     }
     return null;
   }
+
+  Future<bool> press(String key) => tell((tv) => ops.key(tv, key, _keypad));
+
+  /// [points] are fractions of the picture: one place to tap, or two to swipe between.
+  Future<bool> touch(List<double> points) => tell((tv) => extras.tap(tv, info.screen, points, _keypad));
 
   Future<bool> tell(Future<void> Function(Tv tv) work, {String? done, bool refreshApps = false}) async {
     final ok = await act((tv) async {

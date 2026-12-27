@@ -29,6 +29,9 @@ class FakeAdbd {
   bool oneByteAtATime = false;
   bool silent = false;
   String? refusePush;
+
+  /// Hears what is written to a command.
+  void Function(String text)? heard;
   Socket? _last;
 
   int get port => _server.port;
@@ -153,6 +156,8 @@ class FakeAdbd {
           if (sync[p.arg1] case final buffer?) {
             buffer.add(p.data);
             onSync(p.arg1, p.arg0).ignore();
+          } else {
+            heard?.call(utf8.decode(p.data));
           }
         case Command.okay:
           acks.remove(p.arg1)?.complete();

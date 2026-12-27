@@ -5,7 +5,6 @@ import 'package:flutter/gestures.dart' show EagerGestureRecognizer;
 import 'package:material_ui/material_ui.dart';
 
 import '../session.dart';
-import '../tv/extras.dart' as extras;
 import '../tv/guard.dart' show launcher;
 import 'parts/surfaces.dart';
 import 'scope.dart';
@@ -125,8 +124,7 @@ class _TvGlassState extends State<TvGlass> {
     if (start == null || end == null) return;
     final session = SessionScope.read(context);
     final moved = (end - start).distance > .03;
-    await session.act((tv) =>
-        extras.tap(tv, session.info.screen, [start.dx, start.dy, if (moved) ...[end.dx, end.dy]]));
+    await session.touch([start.dx, start.dy, if (moved) ...[end.dx, end.dy]]);
     _next?.cancel();
     if (mounted) _next = Timer(const Duration(milliseconds: 350), _loop);
   }

@@ -11,6 +11,7 @@ import 'package:quanlytv/tv/names.dart';
 import 'package:quanlytv/tv/ops.dart' as ops;
 import 'package:quanlytv/tv/tv.dart';
 
+import 'package:quanlytv/tv/keypad.dart';
 import 'fake_tv.dart';
 
 final refused = throwsA(isA<Refused>());
@@ -214,6 +215,40 @@ void main() {
       expect(extras.bitmap(Uint8List.fromList(gzip.encode(raw(4)))), isNull);
       expect(await extras.glimpse(FakeTv()..picture = Uint8List.fromList(utf8.encode('gzip: not found'))), isNull);
       await expectLater(extras.glimpse(FakeTv()..picture = Uint8List.fromList(gzip.encode([]))), failed);
+    });
+
+    test('the keypad takes keys and taps, and `input` does what it cannot', () async {
+      final tv = FakeTv()..program = (line) => line.contains('HOME') ? 'no' : 'ok';
+      final keypad = Keypad(tv, () async => Uint8List(3));
+      await ops.key(tv, 'up', keypad); // not open yet
+      await keypad.open();
+      tv.sent.clear();
+      await ops.key(tv, 'up', keypad);
+      await ops.key(tv, 'home', keypad);
+      await extras.tap(tv, '1920x1080', [.5, .5], keypad);
+      await extras.tap(tv, '1920x1080', [0, 0, 1, 1], keypad);
+      expect(tv.sent, [
+        '> key DPAD_UP', '> key HOME', 'input keyevent KEYCODE_HOME', '> tap 960 540', 'input swipe 0 0 1920 1080', //
+      ]);
+    });
+
+    test('a press whose answer is lost is not repeated, and the next one uses `input`', () async {
+      final tv = FakeTv()..program = (_) => null;
+      final keypad = Keypad(tv, () async => Uint8List(3));
+      await keypad.open();
+      tv.sent.clear();
+      await expectLater(ops.key(tv, 'up', keypad), failed);
+      await ops.key(tv, 'down', keypad);
+      expect(tv.sent, ['> key DPAD_UP', 'input keyevent KEYCODE_DPAD_DOWN']);
+    });
+
+    test('a TV that cannot run the keypad, or does not need it', () async {
+      final tv = FakeTv();
+      final keypad = Keypad(tv, () async => Uint8List(3));
+      await keypad.open();
+      await ops.key(tv, 'up', keypad);
+      expect(tv.sent.last, 'input keyevent KEYCODE_DPAD_UP');
+      expect([for (final sdk in ['28', '29', '30', '34', '']) Keypad.helps(sdk)], [true, true, false, false, false]);
     });
 
     test('the launcher must be there before its files are touched', () async {

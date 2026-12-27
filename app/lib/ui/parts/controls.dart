@@ -207,7 +207,7 @@ class _DiscPadState extends State<DiscPad> {
     while (mounted && mine == _hold) {
       HapticFeedback.selectionClick();
       await widget.onDirection(direction); // the next one waits for the TV, so none pile up
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await Future<void>.delayed(const Duration(milliseconds: 90));
     }
   }
 

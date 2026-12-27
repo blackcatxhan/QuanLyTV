@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import '../adb/client.dart' show long;
 import 'guard.dart';
+import 'keypad.dart';
 import 'tv.dart';
 
 const _helperOnTv = '/data/local/tmp/cyt-info.dex';
@@ -206,7 +207,7 @@ Uint8List? bitmap(Uint8List packed) {
 }
 
 /// Coordinates are fractions of the picture, so any preview size works.
-Future<void> tap(Tv tv, String screen, List<double> points) async {
+Future<void> tap(Tv tv, String screen, List<double> points, [Keypad? keypad]) async {
   final size = RegExp(r'^(\d+)x(\d+)$').firstMatch(screen);
   if (size == null ||
       (points.length != 2 && points.length != 4) ||
@@ -215,6 +216,7 @@ Future<void> tap(Tv tv, String screen, List<double> points) async {
   }
   final edges = [int.parse(size[1]!), int.parse(size[2]!)];
   final scaled = [for (final (i, v) in points.indexed) (v * edges[i % 2]).round()].join(' ');
+  if (points.length == 2 && (await keypad?.send('tap $scaled') ?? false)) return;
   await tv.shell('input ${points.length == 2 ? 'tap' : 'swipe'} $scaled');
 }
 

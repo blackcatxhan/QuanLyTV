@@ -4,6 +4,7 @@ library;
 
 import '../adb/client.dart' show long;
 import 'guard.dart';
+import 'keypad.dart';
 import 'tv.dart';
 
 const _keys = {
@@ -18,9 +19,10 @@ const _keys = {
 const root = '/sdcard';
 const _protectedPaths = {'/sdcard', '/sdcard/Android', '/sdcard/Android/data', '/sdcard/Android/obb'};
 
-Future<void> key(Tv tv, String name) async {
+Future<void> key(Tv tv, String name, [Keypad? keypad]) async {
   final code = RegExp(r'^\d$').hasMatch(name) ? name : _keys[name];
   if (code == null) throw Refused('Không có phím "$name".');
+  if (await keypad?.send('key $code') ?? false) return;
   await tv.shell('input keyevent KEYCODE_$code');
 }
 

@@ -167,7 +167,7 @@ class _PlateState extends State<Plate> {
     while (mounted && mine == _hold) {
       HapticFeedback.selectionClick();
       await again();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await Future<void>.delayed(const Duration(milliseconds: 90));
     }
   }
 

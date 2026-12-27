@@ -87,6 +87,17 @@ void main() {
     client.close();
   });
 
+  test('a program is spoken to line by line', () async {
+    final said = Completer<String>();
+    tv.heard = said.complete;
+    answer = (_) async => utf8.encode('${await said.future}\r\nok\n');
+    final client = await connect();
+    final talk = await client.talk('Keys');
+    await talk.say('key HOME');
+    expect([await talk.line(), await talk.line(), await talk.line()], ['key HOME', 'ok', null]);
+    client.close();
+  });
+
   test('a stream reports a connection that is lost', () async {
     answer = (service) => service.contains('still') ? Completer<List<int>>().future : utf8.encode(service);
     final client = await connect();

@@ -82,6 +82,9 @@ class DemoTv implements TvLink {
   Stream<Uint8List> stream(String line) => const Stream.empty();
 
   @override
+  Future<Talk> talk(String line) => throw const Failed('Không có.');
+
+  @override
   Future<void> push(Stream<List<int>> data, int size, String target, {Progress? progress}) async {
     if (stopAt case final percent?) {
       progress?.call(percent);

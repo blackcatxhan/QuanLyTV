@@ -64,7 +64,7 @@ class OverviewPage extends StatelessWidget {
     final session = SessionScope.of(context);
     final i = session.info;
     VoidCallback? press(String key) =>
-        session.connected ? () => session.tell((tv) => ops.key(tv, key)) : null;
+        session.connected ? () => session.press(key) : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 8),
       KeyBank([

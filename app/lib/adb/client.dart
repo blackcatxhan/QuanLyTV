@@ -123,6 +123,9 @@ class AdbClient {
     return out.stream;
   }
 
+  /// Start a command that goes on listening.
+  Future<AdbTalk> talk(String line) async => AdbTalk._(await _open('exec:$line', quick));
+
   Future<Uint8List> _collect(String service, Duration timeout) async {
     final channel = await _open(service, timeout);
     final out = BytesBuilder(copy: false);
@@ -354,6 +357,32 @@ class _Channel {
         _client._fail(lost);
         throw lost;
       });
+}
+
+/// A command that is given lines and answers with lines.
+class AdbTalk {
+  AdbTalk._(this._channel);
+
+  final _Channel _channel;
+  final _rest = <int>[];
+
+  Future<void> say(String text) => _channel.write(utf8.encode(text));
+
+  Future<String?> line() async {
+    while (true) {
+      final end = _rest.indexOf(10);
+      if (end >= 0) {
+        final line = utf8.decode(_rest.sublist(0, end), allowMalformed: true).trim();
+        _rest.removeRange(0, end + 1);
+        return line;
+      }
+      final part = await _channel.read(quick);
+      if (part == null) return null;
+      _rest.addAll(part);
+    }
+  }
+
+  void close() => _channel.close();
 }
 
 /// Reads the sync service's own framing, which does not line up with ADB packets.

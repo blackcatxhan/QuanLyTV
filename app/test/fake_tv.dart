@@ -36,6 +36,14 @@ class FakeTv implements Tv {
     return picture;
   }
 
+  /// What a program answers to each line; null when it cannot be started.
+  String? Function(String line)? program;
+  @override
+  Future<Talk> talk(String line) async {
+    sent.add(line);
+    return program == null ? (throw const Failed('TV không nhận lệnh này.')) : FakeTalk(this);
+  }
+
   /// What each stream sends, in turn; a stream stays open until it is cancelled.
   final streams = <StreamController<Uint8List>>[];
   @override
@@ -58,4 +66,22 @@ class FakeTv implements Tv {
     sent.add('--pull $source');
     await sink(Uint8List.fromList([1, 2, 3]));
   }
+}
+
+class FakeTalk implements Talk {
+  FakeTalk(this._tv);
+  final FakeTv _tv;
+  final _answers = <String?>['ready'];
+  bool closed = false;
+
+  @override
+  Future<void> say(String text) async {
+    _tv.sent.add('> ${text.trim()}');
+    _answers.add(_tv.program!(text.trim()));
+  }
+
+  @override
+  Future<String?> line() async => _answers.removeAt(0);
+  @override
+  void close() => closed = true;
 }

@@ -77,3 +77,9 @@ python tool/readme_images.py build/readme <flutter>/bin/cache/artifacts/material
 - **Android, Windows, macOS:** ảnh chụp liên tiếp, nén nhẹ để TV đỡ phải tính toán.
 - TV không phát được video, hoặc không có `gzip`, thì ứng dụng tự lùi về ảnh nén nhẹ, rồi ảnh PNG.
 - Mã: `app/lib/tv/live.dart` (nhận và ghép hình), `app/ios/Runner/TvVideo.swift` (giải mã, có kiểm thử trong `RunnerTests`).
+
+## Phím bấm trên TV cũ
+
+Trước Android 11, lệnh `input` của TV khởi động cả một chương trình Java cho mỗi phím (đo được khoảng 0,8 giây). Trên các TV đó ứng dụng
+giữ sẵn `keys.dex` trong lúc kết nối, mỗi phím còn khoảng 0,02 giây. Nó không cài gì và tự tắt khi ngắt kết nối; không chạy được thì
+ứng dụng dùng lại `input`. Mã nguồn: `app/helper/Keys.java`, biên dịch như `info.dex` (xem `HUONG_DAN.md`) với `--min-api 21`.

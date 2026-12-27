@@ -29,7 +29,7 @@ class AdbTv implements TvLink {
     }
   }
 
-  Future<T> _run<T>(Future<T> Function() work) async {
+  static Future<T> _run<T>(Future<T> Function() work) async {
     try {
       return await work();
     } on AdbLost {
@@ -55,6 +55,9 @@ class AdbTv implements TvLink {
       });
 
   @override
+  Future<Talk> talk(String line) => _run(() async => _AdbTalk(await _client.talk(line)));
+
+  @override
   Future<void> push(Stream<List<int>> data, int size, String target, {Progress? progress}) =>
       _run(() => _client.push(data, target, onProgress: (sent) => progress?.call(_percent(sent, size))));
 
@@ -67,4 +70,16 @@ class AdbTv implements TvLink {
 
   @override
   void close() => _client.close();
+}
+
+class _AdbTalk implements Talk {
+  _AdbTalk(this._talk);
+  final AdbTalk _talk;
+
+  @override
+  Future<void> say(String text) => AdbTv._run(() => _talk.say(text));
+  @override
+  Future<String?> line() => AdbTv._run(_talk.line);
+  @override
+  void close() => _talk.close();
 }

@@ -173,4 +173,5 @@ class Library {
       };
 
   Future<Uint8List> helper() => _load('assets/helper/info.dex');
+  Future<Uint8List> keys() => _load('assets/helper/keys.dex');
 }
