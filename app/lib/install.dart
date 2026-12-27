@@ -103,8 +103,7 @@ class WindowsInstaller extends PageInstaller {
   @override
   Future<String?> install(File file, String version) async {
     final fresh = await Directory('${file.parent.path}/moi').create();
-    // Part of Windows since 10 (1803); it reads zip files too.
-    final tar = await _tar(['-xf', file.path, '-C', fresh.path]);
+    final tar = await unpack(file, fresh);
     final program = File('${fresh.path}/$programName');
     if (tar != 0 || !await program.exists()) throw const Failed('Không giải nén được bản mới.');
     try {
@@ -116,9 +115,12 @@ class WindowsInstaller extends PageInstaller {
     exit(0);
   }
 
-  static Future<int> _tar(List<String> arguments) async {
+  /// With the tar that is part of Windows since 10 (1803) and reads zip files too. It cannot open a path with
+  /// Vietnamese letters, such as the name of a user, so it is started inside [to] and told only the way from there.
+  static Future<int> unpack(File zip, Directory to) async {
     try {
-      return (await Process.run('${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\tar.exe', arguments))
+      return (await Process.run('${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\tar.exe',
+              ['-xf', '../${zip.uri.pathSegments.last}'], workingDirectory: to.path))
           .exitCode;
     } on ProcessException {
       return -1;

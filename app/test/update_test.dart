@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quanlytv/install.dart';
 import 'package:quanlytv/replace.dart';
 import 'package:quanlytv/tv/tv.dart' show Failed;
 import 'package:quanlytv/update.dart';
@@ -167,6 +168,19 @@ void main() {
       put(to, 'ghi chú của tôi.txt', 'mine');
     });
     tearDown(() => box.deleteSync(recursive: true));
+
+    test('after being unpacked in a folder with Vietnamese letters', () async {
+      if (!Platform.isWindows) return;
+      final place = Directory('${box.path}/Người dùng Hiền')..createSync();
+      final zip = File('${place.path}/ban.zip');
+      final made = await Process.run('${Platform.environment['SystemRoot']}\\System32\\tar.exe',
+          ['-a', '-cf', 'ban.zip', programName, 'data'], workingDirectory: from.path);
+      expect(made.exitCode, 0, reason: '${made.stderr}');
+      at(from, 'ban.zip').renameSync(zip.path);
+      final fresh = Directory('${place.path}/moi')..createSync();
+      expect(await WindowsInstaller.unpack(zip, fresh), 0);
+      expect(at(fresh, 'data/more/added.txt').readAsStringSync(), 'new');
+    });
 
     test('and leaves what is not its own', () async {
       await replaceProgram(from, to);
