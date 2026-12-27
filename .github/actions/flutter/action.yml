@@ -1,0 +1,35 @@
+name: Flutter
+description: Installs the Flutter version this app is built with and fetches its packages.
+
+inputs:
+  version:
+    description: A release tag of github.com/flutter/flutter
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/pub-cache
+        key: pub-${{ runner.os }}-${{ hashFiles('app/pubspec.lock') }}
+
+    - name: Install Flutter
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        git clone --quiet --depth 1 --branch "$VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+        echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+        echo "PUB_CACHE=$RUNNER_TEMP/pub-cache" >> "$GITHUB_ENV"
+        # A tag names the version, the run number tells two builds of it apart.
+        flags="--release --build-number=$GITHUB_RUN_NUMBER"
+        if [[ "$GITHUB_REF" == refs/tags/v* ]]; then flags+=" --build-name=${GITHUB_REF_NAME#v}"; fi
+        echo "BUILD_FLAGS=$flags" >> "$GITHUB_ENV"
+
+    - name: Fetch packages
+      shell: bash
+      working-directory: app
+      run: |
+        flutter config --no-analytics > /dev/null
+        flutter pub get --enforce-lockfile

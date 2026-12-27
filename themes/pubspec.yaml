@@ -1,0 +1,114 @@
+# Lets the Flutter app in ../app carry these themes without a second copy of the pictures.
+# app/test/themes_test.dart fails when a theme folder is missing from this list.
+name: tv_themes
+description: Themes for the TV Home launcher.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+flutter:
+  assets:
+    - aerial/config.json
+    - aerial/screenshot.jpg
+    - aerial/wallpapers/
+    - ambient-glass/config.json
+    - ambient-glass/screenshot.jpg
+    - ambient-glass/wallpapers/
+    - aurora/config.json
+    - aurora/screenshot.jpg
+    - aurora/wallpaper.jpg
+    - blocky/config.json
+    - blocky/screenshot.jpg
+    - blocky/wallpapers/
+    - bursa/config.json
+    - bursa/screenshot.jpg
+    - bursa/wallpapers/
+    - christmas/config.json
+    - christmas/screenshot.jpg
+    - christmas/wallpapers/
+    - cinematic/config.json
+    - cinematic/screenshot.jpg
+    - cinematic/wallpaper.jpg
+    - default/config.json
+    - default/screenshot.jpg
+    - diwali/config.json
+    - diwali/screenshot.jpg
+    - diwali/wallpapers/
+    - dock-glass/config.json
+    - dock-glass/screenshot.jpg
+    - dussehra/config.json
+    - dussehra/screenshot.jpg
+    - dussehra/wallpaper.jpg
+    - family/config.json
+    - family/screenshot.jpg
+    - family/wallpapers/
+    - glass/config.json
+    - glass/screenshot.jpg
+    - glass/wallpaper.jpg
+    - glass-gallery/config.json
+    - glass-gallery/screenshot.jpg
+    - glass-gallery/wallpapers/
+    - halloween/config.json
+    - halloween/screenshot.jpg
+    - halloween/wallpapers/
+    - istanbul/config.json
+    - istanbul/screenshot.jpg
+    - istanbul/wallpapers/
+    - istanbul_v2/config.json
+    - istanbul_v2/screenshot.jpg
+    - istanbul_v2/wallpapers/
+    - midnight-glass/config.json
+    - midnight-glass/screenshot.jpg
+    - midnight-glass/wallpapers/
+    - minimal/config.json
+    - minimal/screenshot.jpg
+    - nature-calm/config.json
+    - nature-calm/screenshot.jpg
+    - nature-calm/wallpapers/
+    - new-year/config.json
+    - new-year/screenshot.jpg
+    - new-year/wallpapers/
+    - onyx/config.json
+    - onyx/screenshot.jpg
+    - orba/config.json
+    - orba/screenshot.jpg
+    - orba/wallpaper.jpg
+    - prismui/config.json
+    - prismui/screenshot.jpg
+    - prismui/wallpaper.jpg
+    - prismui/wallpapers/
+    - red-rain/config.json
+    - red-rain/screenshot.jpg
+    - red-rain/wallpaper.jpg
+    - retro/config.json
+    - retro/screenshot.jpg
+    - retro/wallpapers/
+    - ridgelines/config.json
+    - ridgelines/screenshot.jpg
+    - ridgelines/wallpapers/
+    - ruska/config.json
+    - ruska/screenshot.jpg
+    - ruska/wallpaper.jpg
+    - scenes/config.json
+    - scenes/screenshot.jpg
+    - scenes/wallpapers/
+    - six-columns/config.json
+    - six-columns/screenshot.jpg
+    - stockholm/config.json
+    - stockholm/screenshot.jpg
+    - stockholm/wallpapers/
+    - storm/config.json
+    - storm/screenshot.jpg
+    - storm/wallpapers/
+    - sweden/config.json
+    - sweden/screenshot.jpg
+    - sweden/wallpapers/
+    - twilight/config.json
+    - twilight/screenshot.jpg
+    - twilight/wallpapers/
+    - weeb/config.json
+    - weeb/screenshot.jpg
+    - weeb/wallpapers/

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý TV</title>
+<link rel="stylesheet" href="/style.css">
+
+<nav aria-label="Chức năng">
+  <div class="brand"><span class="logo"></span>Quản lý TV</div>
+  <button data-page="home" class="on">Tổng quan</button>
+  <button data-page="remote">Điều khiển</button>
+  <button data-page="apps">Ứng dụng</button>
+  <button data-page="files">Tệp trên TV</button>
+  <button data-page="screen">Màn hình</button>
+  <button data-page="custom">Tùy biến</button>
+  <button data-page="tools">Công cụ</button>
+  <div class="grow"></div>
+  <button id="reveal" class="quiet">Thư mục đã lưu</button>
+</nav>
+
+<div class="frame">
+  <header>
+    <div class="chip"><span class="lamp" id="lamp"></span><span id="status">Chưa kết nối</span></div>
+    <form id="connectForm">
+      <input id="ip" placeholder="Địa chỉ IP của TV" aria-label="Địa chỉ IP của TV">
+      <button class="primary">Kết nối</button>
+    </form>
+    <button id="scan">Tìm TV</button>
+    <span id="found"></span>
+    <div class="grow"></div>
+    <button id="installUrl">Cài từ link</button>
+    <button id="install" class="primary">Cài APK</button>
+    <input type="file" id="apkFile" accept=".apk" multiple hidden>
+  </header>
+
+  <main>
+    <section id="page-home">
+      <div class="hero">
+        <div>
+          <div class="tv"><img id="heroShot" alt="Màn hình TV" hidden><div id="heroText"><b id="heroBig"></b><small id="heroSmall"></small></div></div>
+          <div class="foot"></div>
+          <label class="check"><input type="checkbox" id="mirror" checked> Hiển thị màn hình TV trực tiếp</label>
+        </div>
+        <div class="facts">
+          <h1 id="model">TV của bạn</h1>
+          <p class="dim" id="about">Kết nối để xem thông tin.</p>
+          <div class="gauge"><span>Bộ nhớ lưu trữ</span><b id="diskText">-</b><meter id="disk" min="0" max="1" high="0.85" optimum="0.2"></meter></div>
+          <div class="gauge"><span>RAM đang dùng</span><b id="ramText">-</b><svg id="spark" viewBox="0 0 120 32" preserveAspectRatio="none"><polyline points=""/></svg></div>
+          <div class="row wrap">
+            <button data-key="home">Về Home</button><button data-key="wake">Đánh thức</button><button data-key="sleep">Cho ngủ</button>
+            <button data-act="freeram" data-done="Đã dọn ứng dụng nền">Dọn RAM</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-remote" hidden>
+      <h1>Điều khiển</h1>
+      <p class="dim">Trên trang này, phím mũi tên, Enter, Backspace (quay lại) và Home của bàn phím điều khiển TV.</p>
+      <div class="columns">
+        <div class="pad card">
+          <div class="row between"><button data-key="power">Nguồn</button><button data-key="input">Nguồn vào</button></div>
+          <div class="dpad">
+            <button data-key="up" class="u" aria-label="Lên">▲</button><button data-key="left" class="l" aria-label="Trái">◀</button>
+            <button data-key="ok" class="o">OK</button><button data-key="right" class="r" aria-label="Phải">▶</button>
+            <button data-key="down" class="d" aria-label="Xuống">▼</button>
+          </div>
+          <div class="row between"><button data-key="back">Quay lại</button><button data-key="home">Home</button><button data-key="menu">Menu</button></div>
+          <div class="row between"><button data-key="voldown">Âm −</button><button data-key="mute">Tắt tiếng</button><button data-key="volup">Âm +</button></div>
+          <div class="row between"><button data-key="chdown">Kênh −</button><button data-key="chup">Kênh +</button></div>
+          <div class="row between"><button data-key="previous" aria-label="Bài trước">⏮</button><button data-key="rewind" aria-label="Tua lùi">⏪</button><button data-key="play" aria-label="Phát hoặc tạm dừng">⏯</button><button data-key="forward" aria-label="Tua tới">⏩</button><button data-key="next" aria-label="Bài sau">⏭</button></div>
+          <div class="digits" id="digits"></div>
+        </div>
+        <div class="stack">
+          <form class="card" id="textForm">
+            <h2>Gõ chữ lên TV</h2>
+            <p class="dim">Chọn ô nhập trên TV trước. Chỉ gõ được chữ không dấu.</p>
+            <div class="row"><input id="textInput" placeholder="vd: nhac tre" aria-label="Chữ cần gõ" maxlength="500"><button class="primary">Gửi</button></div>
+            <div class="row"><button type="button" data-key="delete">Xóa 1 ký tự</button><button type="button" data-key="enter">Enter</button></div>
+          </form>
+          <form class="card" id="urlForm">
+            <h2>Mở liên kết trên TV</h2>
+            <p class="dim">Dán liên kết YouTube hoặc trang web.</p>
+            <div class="row"><input id="urlInput" placeholder="https://" aria-label="Liên kết"><button class="primary">Mở trên TV</button></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-apps" hidden>
+      <div class="row between"><h1 id="appCount">Ứng dụng</h1><input id="search" placeholder="Lọc theo tên" aria-label="Lọc theo tên"></div>
+      <div class="row between"><div class="row tabs"><button data-tab="mine" class="on">Đã cài</button><button data-tab="off">Đang tắt</button></div>
+        <div class="row"><label>Xếp theo <select id="sort"><option value="name">Tên</option><option value="size">Dung lượng</option><option value="ram">RAM</option></select></label><button id="usage">Xem dung lượng và RAM</button></div></div>
+      <div class="grid" id="appGrid"></div>
+    </section>
+
+    <section id="page-files" hidden>
+      <div class="row between"><h1>Tệp trên TV</h1>
+        <div class="row"><button id="mkdir">Thư mục mới</button><button id="filePick" class="primary">Chép tệp lên TV</button></div></div>
+      <input type="file" id="anyFile" multiple hidden>
+      <div class="row crumbs" id="crumbs"></div>
+      <p class="dim">Kéo tệp vào trang này để chép vào thư mục đang mở.</p>
+      <ul class="list" id="fileList"></ul>
+    </section>
+
+    <section id="page-screen" hidden>
+      <h1>Màn hình</h1>
+      <div class="row wrap">
+        <button id="shoot" class="primary">Chụp và lưu</button>
+        <label class="check"><input type="checkbox" id="live"> Xem trực tiếp</label>
+        <label class="check"><input type="checkbox" id="touch"> Bấm lên ảnh để điều khiển</label>
+        <span class="grow"></span>
+        <label>Quay <select id="seconds"><option>10</option><option selected>20</option><option>30</option><option>60</option></select> giây</label>
+        <button id="record">Quay màn hình</button>
+      </div>
+      <div class="viewer"><img id="bigShot" alt="Màn hình TV" hidden><p id="shotNote" class="dim">Bật xem trực tiếp hoặc bấm Chụp và lưu.</p></div>
+    </section>
+
+    <section id="page-custom" hidden>
+      <h1>Tùy biến</h1>
+      <div class="columns">
+        <div class="card">
+          <h2>Âm thanh và màn hình</h2>
+          <label>Âm lượng <b id="volumeText">-</b></label><input type="range" id="volume" min="0" max="100" aria-label="Âm lượng">
+          <label class="row between">Trình bảo vệ màn hình sau
+            <select id="timeout"><option value="">Không rõ</option><option value="60000">1 phút</option><option value="300000">5 phút</option><option value="900000">15 phút</option><option value="1800000">30 phút</option><option value="3600000">1 giờ</option><option value="2147483647">Không bao giờ</option></select></label>
+          <label class="row between">Hẹn giờ cho TV ngủ
+            <select id="timer"><option value="0">Tắt</option><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">1 giờ</option><option value="90">90 phút</option><option value="120">2 giờ</option></select></label>
+          <p class="dim" id="timerNote">Hẹn giờ chạy trên máy tính: giữ cửa sổ này mở.</p>
+        </div>
+        <form class="card" id="dnsForm">
+          <h2>DNS chặn quảng cáo</h2>
+          <p class="dim">Private DNS áp dụng cho mọi ứng dụng trên TV (Android 9 trở lên).</p>
+          <select id="dnsMode" aria-label="Chế độ DNS"><option value="opportunistic">Tự động</option><option value="off">Tắt</option><option value="hostname">Máy chủ tự chọn</option></select>
+          <input id="dnsHost" list="dnsList" placeholder="dns.adguard-dns.com" aria-label="Máy chủ DNS">
+          <datalist id="dnsList"><option value="dns.adguard-dns.com"><option value="family.adguard-dns.com"><option value="dns.google"><option value="one.one.one.one"></datalist>
+          <button class="primary">Áp dụng DNS</button>
+          <p class="dim">Nếu TV mất mạng sau khi đổi, chọn lại Tự động.</p>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row between"><h2>Dock của màn hình chính</h2><button id="dockSave" class="primary">Lưu dock</button></div>
+        <p class="dim">Tối đa 8 ứng dụng, theo thứ tự từ trái sang. Nếu bạn đã tự sắp xếp trên TV, sắp xếp đó có thể được ưu tiên.</p>
+        <div class="row wrap" id="dock"></div>
+        <label>Thêm vào dock <select id="dockAdd"></select></label>
+      </div>
+      <div class="card">
+        <div class="row between"><h2>Giao diện TV Home</h2><button id="themeReset">Về giao diện gốc</button></div>
+        <div class="gallery" id="themes"></div>
+      </div>
+    </section>
+
+    <section id="page-tools" hidden>
+      <h1>Công cụ</h1>
+      <div class="columns">
+        <div class="card">
+          <h2>Mở cài đặt trên TV</h2>
+          <div class="row wrap"><button data-screen="settings">Cài đặt chung</button><button data-screen="wifi">Wi-Fi</button><button data-screen="apps">Ứng dụng</button><button data-screen="storage">Bộ nhớ</button><button data-screen="developer">Nhà phát triển</button></div>
+          <p class="dim">Khi dùng xong, vào Nhà phát triển để tắt gỡ lỗi: kết nối này không được mã hóa.</p>
+        </div>
+        <div class="card">
+          <h2>Nguồn và kết nối</h2>
+          <div class="row wrap"><button id="reboot" class="danger">Khởi động lại TV</button><button data-act="disconnect">Ngắt kết nối</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row between"><h2>Nhật ký lỗi của TV</h2><button id="loadLog">Tải nhật ký</button></div>
+        <pre id="log" class="dim">Chưa tải.</pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="job" role="status" hidden><div><b id="jobTitle"></b><small id="jobText"></small><div class="bar" id="jobBar"><i></i></div></div><button id="jobClose" aria-label="Đóng">✕</button></div>
+<div id="toast" role="alert" hidden></div>
+<div id="dropHint" hidden>Thả tệp vào đây</div>
+
+<dialog id="ask">
+  <h2 id="askTitle"></h2>
+  <p class="dim" id="askText"></p>
+  <input id="askInput" hidden>
+  <form method="dialog" class="row end"><button value="no">Hủy</button><button value="yes" id="askYes" class="danger"></button></form>
+</dialog>
+
+<script src="/app.js"></script>
