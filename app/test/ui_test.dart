@@ -103,6 +103,20 @@ void main() {
     });
   }
 
+  testWidgets('the section knobs cover the page that scrolls under them', (tester) async {
+    final session = await open(tester, const Size(402, 874));
+    BoxDecoration bar() => tester
+        .widgetList<DecoratedBox>(
+            find.ancestor(of: find.byType(SectionKnob).first, matching: find.byType(DecoratedBox)))
+        .first
+        .decoration as BoxDecoration;
+    expect(bar().color, isNull, reason: 'at rest the faceplate shows through');
+    tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.jumpTo(500);
+    await tester.pump();
+    expect(bar().color?.a, 1);
+    await shut(tester, session);
+  });
+
   testWidgets('the disc sends the direction that was pressed, once', (tester) async {
     final session = await open(tester, const Size(402, 874));
     tv.sent.clear();

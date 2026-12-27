@@ -11,8 +11,14 @@ import 'package:quanlytv/tv/tv.dart';
 
 /// A make-believe TV, for looking at the screens without a real one and for the interface tests.
 class DemoTv implements TvLink {
-  DemoTv({this.picture});
+  DemoTv({this.picture, this.front = 'org.smarttube.stable', this.stopAt});
   final Uint8List? picture;
+
+  /// The app open on the TV.
+  final String front;
+
+  /// Leave a copy to the TV unfinished at this percentage, to look at a job that is running.
+  final int? stopAt;
   final sent = <String>[];
   final _done = Completer<void>();
   int _beat = 0;
@@ -35,7 +41,7 @@ class DemoTv implements TvLink {
       _beat++;
       return 'Google TV Streamer\n14\n34\nkirkwood\nPhysical size: 1920x1080\n273840.22 900.10\n'
           '/dev/block/dm-9 25000000 15300000 9700000 62% /data\nMemTotal:  2041000 kB\n'
-          'MemAvailable:  $free kB\n  topResumedActivity=ActivityRecord{1a u0 org.smarttube.stable/.Main t5}\n';
+          'MemAvailable:  $free kB\n  topResumedActivity=ActivityRecord{1a u0 $front/.Main t5}\n';
     }
     if (line == 'getprop ro.serialno') return 'DEMO\n';
     if (line.contains('resolve-activity')) return 'com.gathin.tvhome/.MainActivity\n';
@@ -74,6 +80,10 @@ class DemoTv implements TvLink {
 
   @override
   Future<void> push(Stream<List<int>> data, int size, String target, {Progress? progress}) async {
+    if (stopAt case final percent?) {
+      progress?.call(percent);
+      return done; // goes on until the connection closes
+    }
     await data.drain<void>();
     for (var percent = 0; percent <= 100; percent += 20) {
       progress?.call(percent);

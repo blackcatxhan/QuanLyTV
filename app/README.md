@@ -14,6 +14,7 @@ flutter run -t tool/demo.dart        # với một TV giả, không cần TV th�
 - `lib/tv/`: các việc làm trên TV, và danh sách những gì không bao giờ được tắt hay gỡ (`guard.dart`).
 - `lib/session.dart`: trạng thái kết nối và hàng đợi việc dài.
 - `lib/ui/`: giao diện, theo `DESIGN.md`.
-- `tool/shots_test.dart` vẽ mọi màn hình ra ảnh PNG; `tool/icon.py` vẽ biểu tượng ứng dụng.
+- `tool/shots_test.dart` vẽ mọi màn hình ra ảnh PNG; `tool/readme_images.py` ghép ảnh cho README; `tool/icon.py` vẽ biểu tượng
+  ứng dụng.
 
-Hướng dẫn cài đặt và ký ứng dụng: `../HUONG_DAN_DI_DONG.md`.
+Cách cài trên từng thiết bị: [README](../README.md). Cách build, phát hành và ký: [HUONG_DAN_DI_DONG.md](../HUONG_DAN_DI_DONG.md).

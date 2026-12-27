@@ -230,13 +230,17 @@ class _KnobBar extends SliverPersistentHeaderDelegate {
   double get maxExtent => height;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => DecoratedBox(
-        decoration: BoxDecoration(
-          color: overlapsContent ? color : null,
-          border: overlapsContent ? Border(bottom: BorderSide(color: edge)) : null,
-        ),
-        child: SizedBox.expand(child: Padding(padding: const EdgeInsets.fromLTRB(6, 7, 6, 7), child: child)),
-      );
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    // overlapsContent stays false here: it is about slivers above this one, not the page passing below.
+    final stuck = shrinkOffset > 0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: stuck ? color : null,
+        border: stuck ? Border(bottom: BorderSide(color: edge)) : null,
+      ),
+      child: SizedBox.expand(child: Padding(padding: const EdgeInsets.fromLTRB(6, 7, 6, 7), child: child)),
+    );
+  }
 
   @override
   bool shouldRebuild(_KnobBar old) => true;
