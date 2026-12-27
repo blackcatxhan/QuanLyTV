@@ -27,6 +27,10 @@ abstract class Store {
   /// Packages this app turned off on the TV with that serial number, for turning them on again.
   Future<List<String>> turnedOff(String serial);
   Future<void> rememberOff(String serial, List<String> packages);
+
+  /// When a newer version was last looked for, and what was found.
+  Future<Map<String, dynamic>> updates();
+  Future<void> rememberUpdates(Map<String, dynamic> updates);
 }
 
 /// Kept in the app's private folder. Android's cloud backup is switched off for it in the manifest, so the
@@ -91,6 +95,15 @@ class FileStore implements Store {
   @override
   Future<void> rememberOff(String serial, List<String> packages) async =>
       _write('off.json', {...await _off(), serial: packages}..removeWhere((_, list) => (list as List).isEmpty));
+
+  @override
+  Future<Map<String, dynamic>> updates() async => switch (await _read('cap-nhat.json')) {
+        final Map<String, dynamic> all => all,
+        _ => {},
+      };
+
+  @override
+  Future<void> rememberUpdates(Map<String, dynamic> updates) => _write('cap-nhat.json', updates);
 }
 
 enum Kind { picture, video, file }

@@ -22,5 +22,5 @@ Future<void> main() async {
     link: (host, {onAskAllow}) async => DemoTv(picture: png),
   );
   await session.start();
-  runApp(QuanLyTvApp(session: session));
+  runApp(QuanLyTvApp(session: session, updater: demoUpdater()));
 }

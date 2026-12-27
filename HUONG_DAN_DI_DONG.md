@@ -15,6 +15,8 @@ Sau khi đẩy lên GitHub, workflow **Build** tự chạy: kiểm tra mã trư�
 Muốn có bản phát hành: đẩy một tag dạng `v1.0.0`. Workflow gom các tệp vào một bản **nháp** ở mục Releases để bạn xem
 rồi tự bấm phát hành.
 
+Trước khi gắn tag, sửa số phiên bản ở cả `app/pubspec.yaml` và `app/lib/version.dart`; kiểm thử và workflow sẽ báo lỗi nếu lệch.
+
 Kho riêng tư dùng phút miễn phí của GitHub Actions, và phút của máy macOS được tính cao hơn máy Linux. Kho công khai
 không tốn phút.
 
@@ -42,6 +44,9 @@ keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 4096 -validity
 | `ANDROID_KEY_ALIAS` | `quanlytv` |
 | `ANDROID_KEY_PASSWORD` | Mật khẩu khóa, thường giống mật khẩu kho khóa |
 
+Kho này đã có khóa từ sau bản 1.1.0. Workflow so vân tay của khóa với giá trị `CERTIFICATE` trong `build.yml` và dừng lại nếu khác,
+vì điện thoại từ chối bản cập nhật ký bằng khóa khác. Tự làm kho riêng thì thay giá trị này bằng vân tay của bạn.
+
 Có khóa thì workflow build thêm `QuanLyTV-android.aab` cho Google Play.
 
 ### iPhone và iPad
@@ -56,6 +61,16 @@ Cần tài khoản Apple Developer trả phí. Tạo App ID, chứng chỉ phân
 | `IOS_PROFILE_BASE64` | Tệp `.mobileprovision` đổi sang base64 |
 
 Bản macOS và Windows chưa có bước ký.
+
+## Tự cập nhật
+
+Ứng dụng đọc bản phát hành mới nhất qua API công khai của GitHub, nên bản nháp và bản thử không bao giờ tới tay người dùng. Phần trước
+dòng `---` đầu tiên trong ghi chú phát hành được hiện trong ứng dụng ở mục Có gì mới.
+
+**Đừng đổi:** tên các tệp `QuanLyTV-android.apk`, `QuanLyTV-windows.zip`, `QuanLyTV-macos.zip`; dạng tag `v1.2.3`; và lệnh
+`QuanLyTV.exe --replace <thư mục>`. Các bản đã cài trên máy người dùng dựa vào chúng.
+
+Trên Windows, bản mới được giải nén vào thư mục tạm và tự chép đè lên bản cũ khi bản cũ đã đóng; có lỗi thì bản cũ được trả lại.
 
 ## Ảnh trong README
 

@@ -6,6 +6,7 @@ import '../../tv/names.dart';
 import '../../tv/tune.dart' as tune;
 import '../parts/controls.dart';
 import '../parts/dialogs.dart';
+import '../parts/layout.dart';
 import '../parts/surfaces.dart';
 import '../scope.dart';
 import '../theme.dart';
@@ -140,15 +141,13 @@ class _TunePageState extends State<TunePage> {
         for (final MapEntry(key: kind, value: title) in _kinds.entries)
           if (plan.offers.where((offer) => offer.kind == kind).toList() case final offers when offers.isNotEmpty) ...[
             SectionStamp(title),
-            for (final offer in offers)
-              Padding(padding: const EdgeInsets.only(bottom: Gap.plate), child: _row(offer.package)),
+            PlateGrid(children: [for (final offer in offers) _row(offer.package)]),
           ],
         if (plan.held.isNotEmpty) ...[
           const SectionStamp('Giữ lại vì TV cần'),
-          for (final package in plan.held)
-            Padding(
-                padding: const EdgeInsets.only(bottom: Gap.plate),
-                child: PlateRow(title: _name(package), detail: package)),
+          PlateGrid(children: [
+            for (final package in plan.held) PlateRow(title: _name(package), detail: package),
+          ]),
         ],
       ],
     ]);

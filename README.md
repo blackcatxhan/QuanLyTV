@@ -66,8 +66,8 @@ Nếu ở đó chưa có gì, lấy bản build mới nhất:
 
 **Tệp lưu ở đâu:** ảnh và video vào ứng dụng Ảnh; tệp tải về và APK sao lưu vào `Download/QuanLyTV`.
 
-**Cập nhật:** bản build không có khóa ký riêng thì mỗi lần mang một chữ ký khác. Nếu Android báo không cài được, hãy gỡ bản
-cũ trước. Sau đó TV sẽ hỏi Cho phép lại một lần.
+**Đang dùng bản 1.1.0 trở về trước:** các bản đó mang chữ ký tạm, nên phải gỡ một lần rồi mới cài được bản mới. Nếu đã dùng
+Tối ưu TV, hãy bấm **Hoàn tác** trước khi gỡ. Sau đó TV sẽ hỏi Cho phép lại một lần. Từ bản sau, ứng dụng tự cập nhật được.
 
 ### iPhone
 
@@ -95,7 +95,7 @@ Tài khoản Apple Developer trả phí thì dùng được một năm.
 
 Cài giống hệt [iPhone](#iphone), cùng một tệp `.ipa`. Khác ở cách dùng:
 
-- Màn hình chia hai cột: hình TV và các mục luôn ở bên trái, phần điều khiển ở bên phải.
+- iPad ngang chia hai cột: hình TV và các mục luôn ở bên trái, phần điều khiển ở bên phải. iPad dọc đặt hình TV ở trên.
 - Có bàn phím rời thì ở mục Điều khiển, phím mũi tên di chuyển trên TV, **Enter** là OK, **Esc** hoặc **Backspace** là Quay lại,
   **Home** là Home.
 - Khi chia đôi màn hình với ứng dụng khác mà cửa sổ hẹp, ứng dụng tự chuyển sang bố cục điện thoại.
@@ -132,6 +132,21 @@ Kho này còn có một bản Windows khác viết bằng Python, gói trong m�
 3. Nhìn lên TV, đánh dấu **Luôn cho phép**, chọn **Cho phép**.
 
 Từ lần sau ứng dụng tự nối, kể cả khi TV đổi địa chỉ IP. Mỗi thiết bị có khóa riêng nên phải được TV cho phép một lần.
+
+## Cập nhật
+
+Phiên bản đang dùng nằm ở cuối mục **Thêm**, và ở màn hình đầu khi chưa kết nối TV. Bấm vào đó để kiểm tra bản mới. Mỗi ngày ứng
+dụng cũng tự hỏi GitHub tối đa một lần khi mở (tắt được ở cùng chỗ); có bản mới thì nút **Thêm** sáng đèn đỏ.
+
+| Thiết bị | Cách cập nhật |
+| --- | --- |
+| Windows | Bấm **Tải và cài**. Ứng dụng tự đóng, thay bản cũ rồi mở lại. |
+| Android | Bấm **Tải và cài**, rồi bấm **Cập nhật** khi Android hỏi. Lần đầu cần bật **Cho phép từ nguồn này**. |
+| macOS | Bấm **Tải bản mới**, giải nén tệp trong thư mục Tải về, kéo vào **Ứng dụng** và chọn **Thay thế**. |
+| iPhone, iPad | Ứng dụng chỉ báo tin. Tải tệp `.ipa` mới và cài đè bằng Sideloadly với cùng Apple ID. |
+
+Tệp tải về chỉ được cài khi mã SHA-256 khớp với mã GitHub ghi cho bản phát hành. Bản 1.1.0 trở về trước chưa có chức năng này nên cần
+cài tay một lần.
 
 ## Khi gặp lỗi
 

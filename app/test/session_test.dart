@@ -34,6 +34,10 @@ class FakeLink extends FakeTv implements TvLink {
 }
 
 class MemoryStore implements Store {
+  @override
+  Future<Map<String, dynamic>> updates() async => {};
+  @override
+  Future<void> rememberUpdates(Map<String, dynamic> updates) async {}
   List<SavedTv> list = [];
   @override
   Future<AdbKey> key() => throw UnimplementedError();

@@ -73,7 +73,7 @@ Future<Session> open(WidgetTester tester, Size size, Brightness brightness,
     await session.start();
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
-  await tester.pumpWidget(QuanLyTvApp(session: session));
+  await tester.pumpWidget(QuanLyTvApp(session: session, updater: demoUpdater()));
   addTearDown(session.dispose);
   return session;
 }

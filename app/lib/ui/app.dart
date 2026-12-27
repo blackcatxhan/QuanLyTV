@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../session.dart';
+import '../update.dart';
 import 'scope.dart';
 import 'shell.dart';
 import 'theme.dart';
 
 class QuanLyTvApp extends StatefulWidget {
-  const QuanLyTvApp({super.key, required this.session});
+  const QuanLyTvApp({super.key, required this.session, required this.updater});
   final Session session;
+  final Updater updater;
 
   @override
   State<QuanLyTvApp> createState() => _QuanLyTvAppState();
@@ -31,6 +33,8 @@ class _QuanLyTvAppState extends State<QuanLyTvApp> {
   @override
   Widget build(BuildContext context) => SessionScope(
         session: widget.session,
+        child: UpdateScope(
+        updater: widget.updater,
         child: MaterialApp(
           title: 'Quản lý TV',
           debugShowCheckedModeBanner: false,
@@ -42,6 +46,7 @@ class _QuanLyTvAppState extends State<QuanLyTvApp> {
           // Larger system text is followed up to the point where a key still holds its label.
           builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child!),
           home: const Shell(),
+        ),
         ),
       );
 }

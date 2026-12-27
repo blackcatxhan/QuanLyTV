@@ -7,6 +7,7 @@ import '../../tv/names.dart';
 import '../../tv/ops.dart' as ops;
 import '../parts/controls.dart';
 import '../parts/dialogs.dart';
+import '../parts/layout.dart';
 import '../parts/surfaces.dart';
 import '../scope.dart';
 import '../theme.dart';
@@ -128,17 +129,15 @@ class _AppsPageState extends State<AppsPage> {
                           options: const {_Sort.name: 'Tên', _Sort.size: 'Dung lượng', _Sort.ram: 'RAM đang dùng'});
                       if (by != null) await _sortBy(by);
                     })),
-      for (final app in apps)
-        Padding(padding: const EdgeInsets.only(bottom: Gap.plate), child: _AppRow(app: app)),
-      for (final package in system)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Gap.plate),
-          child: PlateRow(
+      PlateGrid(children: [
+        for (final app in apps) _AppRow(app: app),
+        for (final package in system)
+          PlateRow(
               title: session.nameOf(package),
               detail: package,
               trail: const GlassChip('Bật lại'),
               onTap: () => _enableSystem(package)),
-        ),
+      ]),
       if (apps.isEmpty && system.isEmpty)
         Note(wanted.isNotEmpty
             ? 'Không có ứng dụng nào khớp.'
