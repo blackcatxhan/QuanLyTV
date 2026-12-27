@@ -5,6 +5,7 @@ import '../../tv/names.dart';
 import '../../tv/ops.dart' as ops;
 import '../parts/controls.dart';
 import '../parts/dialogs.dart';
+import '../parts/layout.dart';
 import '../parts/surfaces.dart';
 import '../scope.dart';
 import '../theme.dart';
@@ -127,10 +128,10 @@ class _FilesPageState extends State<FilesPage> {
         ),
         const SizedBox(height: 14),
         if (_files case final files?)
-          for (final file in files)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: PlateRow(
+          PlateGrid(
+            children: [
+              for (final file in files)
+              PlateRow(
                 title: file.name,
                 detail: file.folder ? file.time : '${formatBytes(file.size)} · ${file.time}',
                 lead: Icon(file.folder ? Icons.folder_rounded : Icons.insert_drive_file_outlined, color: c.secondary),
@@ -154,7 +155,8 @@ class _FilesPageState extends State<FilesPage> {
                   ],
                 ),
               ),
-            ),
+            ],
+          ),
         if (_files?.isEmpty ?? false) const Note('Thư mục trống.'),
         if (_files == null) const Note('Đang mở thư mục.'),
       ],

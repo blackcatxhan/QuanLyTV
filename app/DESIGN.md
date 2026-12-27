@@ -82,9 +82,9 @@ Quản lý TV, Flutter, Android + iOS + iPadOS. These win over the card below.
 - **The disc is the D-pad:** four black arrow wedges at 90° around an OK hub, instead of three at 120°.
 - **Fonts follow the system** (SF Pro, Roboto, Segoe UI). All carry Vietnamese marks and tabular figures.
 - **Stamps get line height 1.3 and are never forced to capitals.** Stacked marks (Ế, Ộ) are cut off at 1.0.
-- **Section knobs keep a 48pt touch area** around the 38pt cap and stay pinned while the page scrolls.
+- **Section knobs keep a 48pt touch area** around the 38pt cap and stay at the bottom of the window (stacked) or of the left side (split), in the same place on every page.
 - **Forms** (address, typing, links, DNS) use a recessed field: groove keyline, r5, 48pt tall.
-- **Tablet:** from 720pt wide, glass and knobs stay on the left and the section fills the right.
+- **Sizes** are decided in `lib/ui/parts/layout.dart` from the window, never the device. Wider than tall (from 560pt): glass and knobs left, section right. Otherwise stacked. Where the window is not tall, list pages show one line about the TV instead of its picture. Rows and sections go to two or three columns where they fit.
 - **Destructive actions** are plain Ink labels behind a confirmation that says what is lost.
 
 # Design System: Satin Chassis (iOS)

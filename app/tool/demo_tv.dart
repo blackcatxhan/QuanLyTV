@@ -8,6 +8,7 @@ import 'package:quanlytv/adb/keys.dart';
 import 'package:quanlytv/adb_tv.dart';
 import 'package:quanlytv/store.dart';
 import 'package:quanlytv/tv/tv.dart';
+import 'package:quanlytv/update.dart';
 
 /// A make-believe TV, for looking at the screens without a real one and for the interface tests.
 class DemoTv implements TvLink {
@@ -140,7 +141,39 @@ class DemoStore implements Store {
   Future<List<String>> turnedOff(String serial) async => off[serial] ?? [];
   @override
   Future<void> rememberOff(String serial, List<String> packages) async => off[serial] = packages;
+
+  Map<String, dynamic> update = {};
+  @override
+  Future<Map<String, dynamic>> updates() async => update;
+  @override
+  Future<void> rememberUpdates(Map<String, dynamic> updates) async => update = updates;
 }
+
+/// Installs nothing and opens nothing.
+class DemoInstaller implements Installer {
+  DemoInstaller({this.wanted = 'QuanLyTV-android.apk'});
+  @override
+  final String? wanted;
+  final done = <String>[];
+  @override
+  String get action => 'Tải và cài';
+  @override
+  String get explains => 'Android sẽ hỏi trước khi cài.';
+  @override
+  Future<void> prepare() async => done.add('prepare');
+  @override
+  Future<Directory> folder() => Directory.systemTemp.createTemp('quanlytv');
+  @override
+  Future<String?> install(File file, String version) async {
+    done.add('install $version ${await file.length()}');
+    return null;
+  }
+
+  @override
+  Future<void> open(String page) async => done.add('open $page');
+}
+
+Updater demoUpdater() => Updater(store: DemoStore(), installer: DemoInstaller());
 
 class DemoShelf implements Shelf {
   @override

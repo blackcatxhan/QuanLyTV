@@ -271,7 +271,7 @@ class PlateRow extends StatelessWidget {
         if (lead case final lead?) ...[lead, const SizedBox(width: 12)],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(title, style: c.plateTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(title, style: c.plateTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
             if (detail case final detail? when detail.isNotEmpty)
               Text(detail, style: c.meta, maxLines: detailLines, overflow: TextOverflow.ellipsis),
           ]),

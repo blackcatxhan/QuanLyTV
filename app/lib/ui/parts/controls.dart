@@ -82,9 +82,11 @@ class KeyBank extends StatelessWidget {
 
 /// A round navigation knob: the pressed one is where you are.
 class SectionKnob extends StatelessWidget {
-  const SectionKnob({super.key, required this.label, required this.selected, required this.onTap});
+  const SectionKnob({super.key, required this.label, required this.selected, required this.onTap, this.lamp = false});
   final String label;
-  final bool selected;
+
+  /// Something new waits behind this knob.
+  final bool selected, lamp;
   final VoidCallback onTap;
 
   @override
@@ -94,6 +96,7 @@ class SectionKnob extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      hint: lamp ? 'Có bản mới' : null,
       excludeSemantics: true,
       onTap: onTap,
       child: FocusableActionDetector(
@@ -114,7 +117,10 @@ class SectionKnob extends StatelessWidget {
                   style: c.stamp.copyWith(
                       color: selected ? c.ink : null, fontWeight: selected ? FontWeight.w700 : null)),
               const SizedBox(height: 6),
-              CustomPaint(size: const Size.square(38), painter: _KnobPainter(c, selected)),
+              Stack(clipBehavior: Clip.none, children: [
+                CustomPaint(size: const Size.square(38), painter: _KnobPainter(c, selected)),
+                if (lamp) const Positioned(right: -1, top: -1, child: Lamp(lit: true, size: 9)),
+              ]),
             ]),
           ),
         ),

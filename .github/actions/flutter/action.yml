@@ -23,7 +23,7 @@ runs:
         echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
         echo "PUB_CACHE=$RUNNER_TEMP/pub-cache" >> "$GITHUB_ENV"
         # A tag names the version, the run number tells two builds of it apart.
-        flags="--release --build-number=$GITHUB_RUN_NUMBER"
+        flags="--release --build-number=$GITHUB_RUN_NUMBER --dart-define=BUILD=$GITHUB_RUN_NUMBER"
         if [[ "$GITHUB_REF" == refs/tags/v* ]]; then flags+=" --build-name=${GITHUB_REF_NAME#v}"; fi
         echo "BUILD_FLAGS=$flags" >> "$GITHUB_ENV"
 

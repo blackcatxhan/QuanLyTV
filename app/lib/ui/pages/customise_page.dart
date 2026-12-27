@@ -6,6 +6,7 @@ import '../../tv/extras.dart' as extras;
 import '../../tv/guard.dart' show launcher;
 import '../parts/controls.dart';
 import '../parts/dialogs.dart';
+import '../parts/layout.dart';
 import '../parts/surfaces.dart';
 import '../scope.dart';
 import '../theme.dart';
@@ -118,6 +119,7 @@ class _CustomisePageState extends State<CustomisePage> {
     final sleepAt = _sleepAt;
     final max = _settings?.maxVolume;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TwoUp(first: [
       SectionStamp('Âm lượng', trail: max == null ? null : GlassChip('${_volume.round()} / $max')),
       if (max != null && max > 0)
         SliderTheme(
@@ -200,6 +202,7 @@ class _CustomisePageState extends State<CustomisePage> {
         ]),
       ],
       const Note('Nếu TV mất mạng sau khi đổi, chọn lại Tự động.'),
+      ], second: [
       const SectionStamp('Dock của màn hình chính'),
       if (_noLauncher)
         const Note('TV này chưa cài launcher TV Home, nên không đổi được dock và giao diện.')
@@ -236,6 +239,10 @@ class _CustomisePageState extends State<CustomisePage> {
         ]),
         const Note('Tối đa 8 ứng dụng, ô 1 ở ngoài cùng bên trái. Nếu bạn đã tự sắp xếp trên TV, sắp xếp đó có '
             'thể được ưu tiên.'),
+      ] else
+        const Note('Đang đọc dock từ TV.'),
+      ]),
+      if (!_noLauncher && _dock != null) ...[
         SectionStamp('Giao diện TV Home', trail: SmallKey('Về gốc', onTap: on ? _reset : null)),
         GridView.builder(
           shrinkWrap: true,
@@ -266,8 +273,7 @@ class _CustomisePageState extends State<CustomisePage> {
             ]),
           ),
         ),
-      ] else
-        const Note('Đang đọc dock từ TV.'),
+      ],
     ]);
   }
 }

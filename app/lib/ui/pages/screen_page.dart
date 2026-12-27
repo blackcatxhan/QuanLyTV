@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../parts/controls.dart';
+import '../parts/layout.dart';
 import '../parts/surfaces.dart';
 import '../scope.dart';
 import '../theme.dart';
@@ -23,7 +24,7 @@ class _ScreenPageState extends State<ScreenPage> {
     final ready = session.connected && !session.busy;
     return ListenableBuilder(
       listenable: widget.mirror,
-      builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      builder: (context, _) => TwoUp(first: [
         const SizedBox(height: 8),
         ActionBar('Chụp và lưu', lamp: false, onTap: ready ? session.savePicture : null),
         const SizedBox(height: Gap.plate),
@@ -36,6 +37,7 @@ class _ScreenPageState extends State<ScreenPage> {
             detail: 'Ứng dụng chỉ nhận phím hướng sẽ không phản hồi',
             value: widget.mirror.touch,
             onChanged: (on) => widget.mirror.touch = on),
+      ], second: [
         const SectionStamp('Quay màn hình'),
         Segments(
             options: const {10: '10 giây', 20: '20 giây', 30: '30 giây', 60: '60 giây'},

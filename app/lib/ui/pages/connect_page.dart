@@ -7,6 +7,7 @@ import '../parts/dialogs.dart';
 import '../parts/surfaces.dart';
 import '../scope.dart';
 import '../theme.dart';
+import 'update_panel.dart';
 
 /// Finding the TV. Shown until one is connected.
 class ConnectPage extends StatefulWidget {
@@ -55,7 +56,7 @@ class _ConnectPageState extends State<ConnectPage> {
 
     final glass = Glass(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 120),
+        constraints: const BoxConstraints(minHeight: 92),
         child: Column(
             mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -126,10 +127,12 @@ class _ConnectPageState extends State<ConnectPage> {
       _Step(2, 'Trong Tùy chọn cho nhà phát triển, bật Gỡ lỗi qua mạng.'),
       _Step(3, 'Bấm Tìm TV ở đây, rồi chọn Cho phép trên TV.'),
       Note('Kết nối này không mã hóa. Chỉ dùng trong mạng nhà, và tắt gỡ lỗi trên TV khi xong việc.'),
+      SizedBox(height: Gap.section),
+      VersionRow(),
     ]);
 
     return LayoutBuilder(builder: (context, box) {
-      final wide = box.maxWidth >= 720;
+      final wide = box.maxWidth >= 600;
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Gap.margin, 12, Gap.margin, 24),
         child: Center(

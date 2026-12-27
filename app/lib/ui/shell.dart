@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Drawer;
@@ -14,6 +15,7 @@ import 'pages/remote_page.dart';
 import 'pages/screen_page.dart';
 import 'pages/tune_page.dart';
 import 'parts/controls.dart';
+import 'parts/layout.dart';
 import 'parts/surfaces.dart';
 import 'scope.dart';
 import 'theme.dart';
@@ -29,9 +31,6 @@ enum Section {
   final String label;
 }
 
-/// From this width the glass stays on the left and the section fills the right.
-const wideFrom = 720.0;
-
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -42,6 +41,8 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   final _mirror = Mirror();
   final _scroll = ScrollController();
+  final _glassKey = GlobalKey();
+  GlobalKey _pageKey = GlobalKey();
   Section _section = Section.remote;
   Drawer? _drawer;
 
@@ -55,6 +56,7 @@ class _ShellState extends State<Shell> {
   void _go(Section section, [Drawer? drawer]) {
     FocusScope.of(context).unfocus();
     setState(() {
+      if (section != _section || drawer != _drawer) _pageKey = GlobalKey();
       _section = section;
       _drawer = drawer;
     });
@@ -68,6 +70,8 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
     final inside = session.connected || session.phase == Phase.reconnecting;
+    final bottom = MediaQuery.paddingOf(context).bottom, keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final typing = keyboard > 0;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
@@ -82,15 +86,15 @@ class _ShellState extends State<Shell> {
             child: SafeArea(
               bottom: false,
               child: Stack(children: [
-                Column(children: [
-                  Expanded(
-                    child: !inside
-                        ? const ConnectPage()
-                        : LayoutBuilder(
-                            builder: (context, box) => box.maxWidth >= wideFrom ? _wide(session, box) : _phone(box)),
-                  ),
-                  const JobCard(),
-                ]),
+                Positioned.fill(
+                  child: !inside
+                      ? Column(children: [const Expanded(child: ConnectPage()), JobCard(bottom: bottom)])
+                      : LayoutBuilder(builder: (context, box) {
+                          // The keyboard takes height, but must not turn one layout into the other.
+                          final frame = Frame.of(Size(box.maxWidth, box.maxHeight + keyboard));
+                          return frame.split ? _split(frame, bottom, typing) : _stacked(frame, bottom, typing);
+                        }),
+                ),
                 const Positioned(left: 0, right: 0, top: 0, child: Toasts()),
               ]),
             ),
@@ -104,7 +108,10 @@ class _ShellState extends State<Shell> {
         for (final section in Section.values)
           Expanded(
               child: SectionKnob(
-                  label: section.label, selected: section == _section, onTap: () => _go(section))),
+                  label: section.label,
+                  selected: section == _section,
+                  lamp: section == Section.more && UpdateScope.of(context).available,
+                  onTap: () => _go(section))),
       ]);
 
   Duration get _every => Duration(milliseconds: _section == Section.screen ? 600 : 2500);
@@ -113,7 +120,7 @@ class _ShellState extends State<Shell> {
   bool get _live => _section == Section.screen || _section == Section.remote;
 
   Widget get _page => KeyedSubtree(
-        key: ValueKey((_section, _drawer)),
+        key: _pageKey,
         child: switch ((_section, _drawer)) {
           (Section.remote, _) => const RemotePage(),
           (Section.screen, _) => ScreenPage(mirror: _mirror),
@@ -143,117 +150,121 @@ class _ShellState extends State<Shell> {
         ]),
       );
 
-  EdgeInsets get _bottom => EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom);
-
-  /// Glass, then the knobs, which stay in reach while the page scrolls under them.
-  Widget _phone(BoxConstraints box) {
-    final c = Chassis.of(context);
-    final knobs = 6 * 2 + 6 + 38 + MediaQuery.textScalerOf(context).scale(11.5) * 1.3 + 14;
-    // A short phone keeps the D-pad on the first screen by giving the glass less height.
-    final glassWidth = ((box.maxHeight * .3) * 16 / 9).clamp(220.0, box.maxWidth - 28);
-    return CustomScrollView(controller: _scroll, slivers: [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(Gap.margin, 10, Gap.margin, 0),
-        sliver: SliverToBoxAdapter(
-          child: _drawer == Drawer.overview
-              ? const GaugeGlass()
-              : Center(
-                  child: SizedBox(
-                    width: _section == Section.screen ? null : glassWidth,
-                    child: TvGlass(mirror: _mirror, every: _every, live: _live, onExpand: _expand),
-                  ),
-                ),
-        ),
-      ),
-      SliverPersistentHeader(
-        pinned: true,
-        delegate: _KnobBar(height: knobs.ceilToDouble(), color: c.faceTop, edge: c.keylineDark, child: _knobs),
-      ),
-      SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: Gap.margin) + _bottom,
-        sliver: SliverToBoxAdapter(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (_drawer case final drawer?) _drawerBar(drawer),
-                _page,
-              ]),
-            ),
-          ),
-        ),
-      ),
-    ]);
-  }
-
-  Widget _wide(Session session, BoxConstraints box) {
-    final c = Chassis.of(context);
-    final left = _section == Section.screen ? .58 : (box.maxWidth > 1000 ? .52 : .47);
-    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-        width: box.maxWidth * left,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0) + _bottom,
+  /// Keyed, so that turning the device moves a page to its new place with everything typed in it.
+  Widget _content() => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TvGlass(mirror: _mirror, every: _every, live: _live, onExpand: _expand),
-            const SizedBox(height: 14),
-            _knobs,
-            const SizedBox(height: 14),
-            const GaugePlates(),
+            if (_drawer case final drawer?) _drawerBar(drawer),
+            _page,
           ]),
         ),
-      ),
-      VerticalDivider(width: 1, thickness: 1, color: c.keylineDark),
-      Expanded(
-        child: SingleChildScrollView(
-          controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0) + _bottom,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (_drawer case final drawer?) _drawerBar(drawer),
-                _page,
-              ]),
-            ),
-          ),
-        ),
-      ),
-    ]);
-  }
-}
+      );
 
-class _KnobBar extends SliverPersistentHeaderDelegate {
-  const _KnobBar({required this.height, required this.color, required this.edge, required this.child});
-  final double height;
-  final Color color, edge;
-  final Widget child;
+  Widget get _tv => TvGlass(key: _glassKey, mirror: _mirror, every: _every, live: _live, onExpand: _expand);
 
-  @override
-  double get minExtent => height;
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    // overlapsContent stays false here: it is about slivers above this one, not the page passing below.
-    final stuck = shrinkOffset > 0;
+  /// The knobs stay in one place on every page, within reach of a thumb.
+  Widget _knobBar({required double bottom, bool edge = true}) {
+    final c = Chassis.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: stuck ? color : null,
-        border: stuck ? Border(bottom: BorderSide(color: edge)) : null,
+          color: edge ? c.faceBottom : null, border: edge ? Border(top: BorderSide(color: c.keylineDark)) : null),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(6, 3, 6, 3 + bottom),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: _knobs),
+        ),
       ),
-      child: SizedBox.expand(child: Padding(padding: const EdgeInsets.fromLTRB(6, 7, 6, 7), child: child)),
     );
   }
 
-  @override
-  bool shouldRebuild(_KnobBar old) => true;
+  /// One above the other: the TV, the page, and the knobs at the bottom.
+  Widget _stacked(Frame frame, double bottom, bool typing) {
+    final screen = _section == Section.screen;
+    final list = _section == Section.apps || _section == Section.more;
+    final margin = frame.size.width >= 600 ? 20.0 : Gap.margin;
+    return Column(children: [
+      Expanded(
+        child: SingleChildScrollView(
+          controller: _scroll,
+          padding: EdgeInsets.fromLTRB(margin, 10, margin, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_drawer == Drawer.overview)
+              const GaugeGlass()
+            else if (list && !frame.tall)
+              const TvStrip()
+            else
+              Center(child: SizedBox(width: frame.glassWidth(screen: screen, margin: margin), child: _tv)),
+            const SizedBox(height: 6),
+            _content(),
+          ]),
+        ),
+      ),
+      JobCard(bottom: typing ? bottom : 0),
+      // The keyboard needs the room more than the knobs do.
+      if (!typing) _knobBar(bottom: bottom),
+    ]);
+  }
+
+  /// Side by side: the TV over the knobs, and the page.
+  Widget _split(Frame frame, double bottom, bool typing) {
+    final c = Chassis.of(context);
+    final margin = frame.size.width < 760 ? Gap.margin : 20.0;
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        width: frame.leftWidth(screen: _section == Section.screen),
+        child: Column(children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(margin, 12, margin, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // A low, wide window would otherwise cut the bottom off the picture.
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: max(200, (box.maxHeight - 20) * 16 / 9)),
+                      child: _tv,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const GaugePlates(),
+                ]),
+              ),
+            ),
+          ),
+          // As wide as on the other pages, so that the knobs do not move when the picture grows.
+          if (!typing)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                  width: frame.leftWidth(screen: false), child: _knobBar(bottom: bottom, edge: false)),
+            ),
+        ]),
+      ),
+      VerticalDivider(width: 1, thickness: 1, color: c.keylineDark),
+      Expanded(
+        child: Column(children: [
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: EdgeInsets.fromLTRB(margin, 4, margin, 24 + bottom),
+              child: _content(),
+            ),
+          ),
+          JobCard(bottom: bottom),
+        ]),
+      ),
+    ]);
+  }
 }
 
 /// The long job in progress, or how the last one ended.
 class JobCard extends StatelessWidget {
-  const JobCard({super.key});
+  const JobCard({super.key, this.bottom = 0});
+
+  /// What the system keeps for itself below the card.
+  final double bottom;
 
   @override
   Widget build(BuildContext context) {
@@ -282,7 +293,7 @@ class JobCard extends StatelessWidget {
               begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.plateTop, c.plateBottom]),
           border: Border(top: BorderSide(color: c.keylineDark)),
         ),
-        padding: EdgeInsets.fromLTRB(16, 11, 12, 11 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 11, 12, 11 + bottom),
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(

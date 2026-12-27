@@ -234,6 +234,29 @@ class _Caption extends StatelessWidget {
       );
 }
 
+/// One line about the TV, where its picture would take the room a list needs.
+class TvStrip extends StatelessWidget {
+  const TvStrip({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = SessionScope.of(context);
+    return Glass(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(children: [
+        Lamp(lit: session.connected, blinking: session.busy || !session.connected, size: 9),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text([session.info.model, frontName(session)].where((s) => s.isNotEmpty).join(' · '),
+              style: Chassis.glassMeta.copyWith(color: Chassis.onGlass, fontWeight: FontWeight.w600),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+        ),
+      ]),
+    );
+  }
+}
+
 class _Words extends StatelessWidget {
   const _Words({required this.session, required this.mirror});
   final Session session;
@@ -250,7 +273,7 @@ class _Words extends StatelessWidget {
                 ? 'TV không cho chụp màn hình này'
                 : 'Đang lấy hình TV';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
       child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Flexible(

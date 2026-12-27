@@ -39,6 +39,10 @@ jobs:
       - uses: ./.github/actions/flutter
         with:
           version: ${{ env.FLUTTER_VERSION }}
+      - name: The tag names the version in the app
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          grep -q "^version: ${GITHUB_REF_NAME#v}+" pubspec.yaml
       - run: flutter analyze
       - run: flutter test
 
@@ -79,6 +83,15 @@ jobs:
           } > android/key.properties
 
       - run: flutter build apk $BUILD_FLAGS
+      # Phones refuse an update that is signed with any other key. This is the public half; it is no secret.
+      - name: Check who signed it
+        if: env.SIGNED == 'true'
+        env:
+          CERTIFICATE: 863de8f53c8d65580845b42dd786010d3bd13ca6cc55e2fa3cd0c76dbde3897e
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee "$RUNNER_TEMP/signer.txt"
+          grep -qi "SHA-256 digest: $CERTIFICATE" "$RUNNER_TEMP/signer.txt"
       - name: Build the bundle for Google Play
         if: env.SIGNED == 'true'
         run: flutter build appbundle $BUILD_FLAGS

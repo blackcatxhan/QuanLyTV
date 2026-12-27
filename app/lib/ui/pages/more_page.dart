@@ -4,9 +4,11 @@ import '../../tv/names.dart';
 import '../../tv/ops.dart' as ops;
 import '../parts/controls.dart';
 import '../parts/dialogs.dart';
+import '../parts/layout.dart';
 import '../parts/surfaces.dart';
 import '../scope.dart';
 import '../theme.dart';
+import 'update_panel.dart';
 
 enum Drawer {
   overview('Tổng quan', 'Thông tin TV, bộ nhớ và RAM', Icons.monitor_heart_outlined),
@@ -30,17 +32,17 @@ class MorePage extends StatelessWidget {
     final c = Chassis.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 8),
-      for (final drawer in Drawer.values)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Gap.plate),
-          child: PlateRow(
+      PlateGrid(children: [
+        for (final drawer in Drawer.values)
+          PlateRow(
             title: drawer.title,
             detail: drawer.detail,
+            detailLines: 2,
             lead: Icon(drawer.icon, color: c.secondary),
             trail: Icon(Icons.chevron_right_rounded, color: c.secondary),
             onTap: () => onOpen(drawer),
           ),
-        ),
+      ]),
       const SectionStamp('Kết nối'),
       PlateRow(
         title: session.info.model.isEmpty ? 'TV của bạn' : session.info.model,
@@ -48,6 +50,8 @@ class MorePage extends StatelessWidget {
         lead: Lamp(lit: session.connected, blinking: !session.connected, size: 9),
         trail: SmallKey('Đổi TV', onTap: session.disconnect),
       ),
+      const SectionStamp('Ứng dụng này'),
+      const VersionRow(),
     ]);
   }
 }
@@ -79,12 +83,15 @@ class OverviewPage extends StatelessWidget {
                 : null),
       ]),
       const SectionStamp('Thiết bị'),
-      _Fact('Kiểu máy', i.model),
-      _Fact('Android', i.android.isEmpty ? '' : '${i.android} (SDK ${i.sdk})'),
-      _Fact('Bo mạch', i.board),
-      _Fact('Độ phân giải', i.screen.replaceAll('x', ' × ')),
-      _Fact('Địa chỉ', session.host),
-      if (i.uptime case final uptime?) _Fact('Đã bật', _uptime(uptime)),
+      TwoUp(first: [
+        _Fact('Kiểu máy', i.model),
+        _Fact('Android', i.android.isEmpty ? '' : '${i.android} (SDK ${i.sdk})'),
+        _Fact('Bo mạch', i.board),
+      ], second: [
+        _Fact('Độ phân giải', i.screen.replaceAll('x', ' × ')),
+        _Fact('Địa chỉ', session.host),
+        if (i.uptime case final uptime?) _Fact('Đã bật', _uptime(uptime)),
+      ]),
     ]);
   }
 }
@@ -163,9 +170,8 @@ class GaugePlates extends StatelessWidget {
     final i = SessionScope.of(context).info;
     String share(double? used) => used == null ? 'chưa rõ' : '${(used * 100).round()} %';
     String free(int? bytes) => bytes == null ? '' : 'còn ${formatBytes(bytes)}';
-    return Column(children: [
+    return PlateGrid(minWidth: 160, children: [
       PlateRow(title: 'RAM', detail: free(i.ramFree), trail: GlassChip(share(i.ramUsed))),
-      const SizedBox(height: Gap.plate),
       PlateRow(title: 'Bộ nhớ', detail: free(i.diskFree), trail: GlassChip(share(i.diskUsed))),
     ]);
   }
@@ -207,28 +213,30 @@ class _ToolsPageState extends State<ToolsPage> {
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
     final c = Chassis.of(context);
-    Widget screen(String title, String name) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PlateRow(
-              title: title,
-              trail: Icon(Icons.tv_rounded, size: 20, color: c.secondary),
-              onTap: session.connected
-                  ? () => session.tell((tv) => ops.openScreen(tv, name), done: 'Đã mở trên TV')
-                  : null),
-        );
+    Widget screen(String title, String name) => PlateRow(
+        title: title,
+        trail: Icon(Icons.tv_rounded, size: 20, color: c.secondary),
+        onTap: session.connected
+            ? () => session.tell((tv) => ops.openScreen(tv, name), done: 'Đã mở trên TV')
+            : null);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionStamp('Mở cài đặt trên TV'),
-      screen('Cài đặt chung', 'settings'),
-      screen('Wi-Fi', 'wifi'),
-      screen('Ứng dụng', 'apps'),
-      screen('Bộ nhớ', 'storage'),
-      screen('Nhà phát triển', 'developer'),
+      PlateGrid(minWidth: 240, children: [
+        screen('Cài đặt chung', 'settings'),
+        screen('Wi-Fi', 'wifi'),
+        screen('Ứng dụng', 'apps'),
+        screen('Bộ nhớ', 'storage'),
+        screen('Nhà phát triển', 'developer'),
+      ]),
       const Note('Khi dùng xong, vào Nhà phát triển để tắt gỡ lỗi: kết nối này không được mã hóa.'),
-      const SectionStamp('Nguồn'),
-      ActionBar('Khởi động lại TV', lamp: false, onTap: session.connected ? _reboot : null),
-      const SectionStamp('Nhật ký lỗi của TV'),
-      ActionBar(_loading ? 'Đang tải' : 'Tải nhật ký',
-          lamp: false, onTap: session.connected && !_loading ? _loadLog : null),
+      TwoUp(from: 480, first: [
+        const SectionStamp('Nguồn'),
+        ActionBar('Khởi động lại TV', lamp: false, onTap: session.connected ? _reboot : null),
+      ], second: [
+        const SectionStamp('Nhật ký lỗi của TV'),
+        ActionBar(_loading ? 'Đang tải' : 'Tải nhật ký',
+            lamp: false, onTap: session.connected && !_loading ? _loadLog : null),
+      ]),
       if (_log case final log?)
         Padding(
           padding: const EdgeInsets.only(top: 12),
